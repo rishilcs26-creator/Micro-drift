@@ -3241,3 +3241,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 - Roadside outcrop collision circles now use the exported maximum radial extent of the actual faceted instanced-rock mesh, rather than a smaller `0.72` multiplier. The bound accounts for the profile radius, lobe variation and angular warping; it is applied to the larger horizontal instance scale so rotated ellipsoidal outcrops remain enclosed.
 - Regression coverage samples the generated mesh vertices over all current destination seed offsets and verifies the collision circle encloses the rendered horizontal extent. This complements the tree-trunk radius correction; other scenery categories still need independent geometry parity checks.
+
+
+## Driving regression investigation — restore predictable steering yaw
+
+- Commit history isolated a major handling-model change in Build 317 (2027-01-01 08:54 UTC): the prior direct steering-to-yaw response was removed and replaced by an experimental tyre-moment/inertia yaw integrator. Builds 319–323 subsequently layered chassis-force projection, transient tyre-force relaxation and suspension-load estimation onto that new model.
+- The Build 317 tests checked yaw sign, moment integration and rate bounds, but did not establish handling parity against the previous model during sustained steering, release, reverse and countersteer manoeuvres. Its own notes explicitly left yaw inertia, damping and tyre stiffness calibration outstanding.
+- Restore the pre-Build-317 steering-to-yaw response as the primary handling model, including its established drift yaw assistance and reduced airborne steering authority. Keep four-corner tyre forces, contact-force projection, tyre relaxation and the tyre-derived yaw moment as grip/diagnostic systems; the estimated moment no longer overrides steering heading.
+- Add engine-level regression coverage for steering response, yaw release, reverse steering and airborne steering reduction. This is a targeted rollback of the uncalibrated yaw-control transition, not a claim that every remaining driving symptom is resolved. Further handling validation is still required on a real device and target PC.
