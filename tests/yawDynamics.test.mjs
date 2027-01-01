@@ -60,7 +60,7 @@ test('rear tyre forces oppose an established yaw rate',()=>{
 });
 
 test('engine integrates tyre yaw moment and reports bounded yaw state',()=>{
- const engine=new MacroDriftEngine();
+ const engine=new MacroDriftEngine();engine.reset({x:0,z:0,yaw:0});
  engine.vz=18;engine.speed=18;
  engine.step(1/60,{throttle:0,brake:0,steer:.25});
  const snapshot=engine.snapshot();
@@ -73,6 +73,7 @@ test('engine integrates tyre yaw moment and reports bounded yaw state',()=>{
 
 test('reverse steering generates the opposite tyre-driven yaw response',()=>{
  const forward=new MacroDriftEngine(),reverse=new MacroDriftEngine();
+ forward.reset({x:0,z:0,yaw:0});reverse.reset({x:0,z:0,yaw:0});
  forward.vz=10;forward.speed=10;
  reverse.vz=-10;reverse.speed=10;
  forward.step(1/60,{throttle:0,steer:.35});
