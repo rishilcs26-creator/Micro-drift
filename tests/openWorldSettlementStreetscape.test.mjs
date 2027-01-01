@@ -33,7 +33,7 @@ test('creates deterministic zebra crossings only at connected settlement interse
  assert.equal(a.tactilePavings.length,2);
  assert.deepEqual(a.tactilePavings.map(x=>x.side),[-1,1]);
  assert.ok(a.tactilePavings.every(x=>x.width===.72&&x.length===1&&x.height===.025&&x.settlementId==='village-1'));
- assert.ok(a.tactilePavings.every(x=>Number.isFinite(x.x)&&Number.isFinite(x.z)&&x.yaw===0));
+ assert.ok(a.tactilePavings.every(x=>Number.isFinite(x.x)&&Number.isFinite(x.z)&&Math.abs(x.yaw-Math.PI/2)<1e-9));
  assert.ok(a.crosswalks.every(x=>x.settlementId==='village-1'&&x.width>6));
 });
 test('rejects invalid dimensions and caps generated static geometry',()=>{
