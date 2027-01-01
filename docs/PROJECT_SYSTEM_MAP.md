@@ -1,3 +1,9 @@
+## Build 361: destination landmark identity monuments
+
+- Adds a restrained, three-part civic identity monument to each supported landmark forecourt (lookout, heritage arch and observatory), positioned within the plaza and aligned to the destination approach.
+- Uses deterministic bounded planning and the existing shared static box/material path; no extra draw-call-per-object scene nodes, lights, collision bodies, road changes or vehicle-physics changes.
+- Runtime diagnostics expose monument counts and truncation. Regression covers determinism, landmark filtering, rotated alignment, bounds, malformed records and runtime wiring. Target-PC visual inspection and frame-time profiling remain required.
+
 ## Build 360: destination landmark forecourts
 
 - Adds deterministic pedestrian forecourts to supported destination landmarks (lookouts, heritage arches and observatories), with a paved plaza pad, aligned approach path, paired planter edges, four approach bollards and a central plinth.
