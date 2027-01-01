@@ -36,7 +36,6 @@ import {sampleAntiRollBar} from './antiRollBar.js?v=progressive-anti-roll-1';
 import {applyAerodynamicDownforce} from './aerodynamicDownforce.js?v=speed-sensitive-aero-downforce-1';
 import {sampleAdaptiveSteering} from './steeringDynamics.js?v=adaptive-high-speed-steering-1';
 import {calculateFourWheelLateralForces} from './fourWheelLateralForces.js?v=build-320-transient-tyre-relaxation-1';
-import {stepYawDynamics} from './yawDynamics.js?v=tyre-moment-yaw-dynamics-1';
 import {calculateCombinedSlipCapacity} from './combinedSlip.js?v=combined-slip-friction-circle-1';
 import {V8_POWERTRAIN,sampleV8TorqueCurve} from './v8Powertrain.js?v=v8-powertrain-wheel-torque-1';
 // Macro Drift vehicle powertrain + chassis model.
@@ -250,10 +249,16 @@ export class MacroDriftEngine {
     const steerAngle=steeringResponse.angle;
     this.steeringSpeedScale=steeringResponse.speedScale;
     this.countersteerAssist=steeringResponse.countersteerAssist;
-    // The prior substep's tyre-moment response supplies chassis yaw rate.
-    // Steering now creates yaw through the front tyre contact forces, not a
-    // separate bicycle-model yaw-rate override.
-    const yawRate=clamp(finite(this.yawRate,0),-(c.maxYawRate??8),c.maxYawRate??8);
+    // Keep the proven steering-to-yaw response as the primary handling model.
+    // The experimental tyre-moment-only yaw integrator made yaw response depend
+    // on uncalibrated force/inertia estimates and changed the established feel.
+    // Four-corner tyre forces remain active for lateral grip and telemetry.
+    const previousYawRate=finite(this.yawRate,0);
+    const driftYawAssist=(this.handbrake||this.clutchKick)&&speedBeforeTurn>2.5?1.18:1;
+    const yawRate=speedBeforeTurn>.08?-(oldLong/c.wheelbase)*Math.tan(steerAngle)*driftYawAssist*(this.airborne?.42:1):0;
+    this.yawRate=yawRate;
+    this.yawAcceleration=dt>1e-8?(yawRate-previousYawRate)/dt:0;
+    this.yaw+=yawRate*dt;
     const fx=Math.sin(this.yaw), fz=Math.cos(this.yaw);
     const rx=-Math.cos(this.yaw), rz=Math.sin(this.yaw);
     let longitudinal=this.vx*fx+this.vz*fz;
@@ -487,26 +492,17 @@ export class MacroDriftEngine {
     this.lateralYawMoment=lateralTireResult.yawMoment;
     this.lateralGripUtilization=Math.max(0,...this.wheelLateralUtilization);
     this.lateralTireForce=lateralForce;
-    const yawInertia=c.yawInertia??c.mass*(c.wheelbase*c.wheelbase+(c.trackWidth??.96)*(c.trackWidth??.96))/12;
-    // Preserve a bounded arcade countersteer assist: when the driver steers
-    // against an established drift, the yaw rate is pulled toward the new
-    // steering target while the four tyre forces continue to supply the base moment.
-    const countersteeringAgainstYaw=(this.drifting||this.handbrake)&&this.steerTarget*yawRate>.05&&Math.abs(yawRate)>.08;
-    const countersteerTarget=countersteeringAgainstYaw?-Math.sign(yawRate)*Math.max(.8,Math.abs((oldLong/c.wheelbase)*Math.tan(steerAngle))):0;
-    const countersteerYawAssistMoment=countersteeringAgainstYaw?(countersteerTarget-yawRate)*yawInertia*clamp(c.countersteerYawResponseRate??18,0,18):0;
-    const appliedYawMoment=lateralTireResult.yawMoment+countersteerYawAssistMoment;
-    const yawDynamics=stepYawDynamics(yawRate,appliedYawMoment,dt,{yawInertia,damping:this.airborne?(c.airborneYawDamping??1.2):(c.yawDamping??.18),maxYawRate:c.maxYawRate??8});
-    this.yawRate=yawDynamics.yawRate;this.yawMoment=yawDynamics.yawMoment;this.yawAcceleration=yawDynamics.yawAcceleration;
-    this.countersteerYawAssistMoment=countersteerYawAssistMoment;
-    this.yaw+=yawDynamics.yawDelta;
-    const nextFx=Math.sin(this.yaw),nextFz=Math.cos(this.yaw),nextRx=-Math.cos(this.yaw),nextRz=Math.sin(this.yaw);
+    // Keep the tyre-derived moment available for diagnostics, but do not let
+    // the uncalibrated moment/inertia estimate override steering yaw response.
+    this.yawMoment=lateralTireResult.yawMoment;
+    this.countersteerYawAssistMoment=0;
     const recovery=sampleDriftRecoveryDamping({steer:this.steer,slipAngle:Math.atan2(lateral,Math.max(.05,Math.abs(longitudinal))),speed:speedBeforeTurn,drifting:this.drifting,dt});
     this.driftRecoveryDamping=recovery.damping;
     lateral*=recovery.damping;
     longitudinal=clamp(longitudinal+(lateralTireResult.longitudinalForceCorrection/c.mass)*dt,this.reverse?-4.5:0,c.maxSpeed);
     lateral+=(lateralForce/c.mass)*dt;
-    this.vx=nextFx*longitudinal+nextRx*lateral;
-    this.vz=nextFz*longitudinal+nextRz*lateral;
+    this.vx=fx*longitudinal+rx*lateral;
+    this.vz=fz*longitudinal+rz*lateral;
     const totalSpeed=Math.hypot(this.vx,this.vz);
     if(totalSpeed<1e-4){
       this.vx=0;this.vz=0;
