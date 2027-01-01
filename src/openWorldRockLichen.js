@@ -31,8 +31,13 @@ export function createOpenWorldRockLichenPlan({rocks=[],seed=1,destinationId='de
    const z3=(-cx*sy*cz+sx*sz)*lx+(cx*sy*sz+sx*cz)*ly+cx*cy*lz;
    const x=rock.x+x3,z=rock.z+z3;
    const y=rock.y+rock.scaleY*.72+y3+rock.scaleY*.018;
+   const localNx=Math.cos(localAngle)/rock.scaleX,localNy=1.2083333333333333/rock.scaleY,localNz=Math.sin(localAngle)/rock.scaleZ;
+   const normalX=cy*cz*localNx-cy*sz*localNy+sy*localNz;
+   const normalY=(sx*sy*cz+cx*sz)*localNx+(-sx*sy*sz+cx*cz)*localNy-sx*cy*localNz;
+   const normalZ=(-cx*sy*cz+sx*sz)*localNx+(cx*sy*sz+sx*cz)*localNy+cx*cy*localNz;
+   const normalLength=Math.hypot(normalX,normalY,normalZ)||1;
    const size=.12+unit(h^0x27d4eb2d)*.24;
-   colonies.push(Object.freeze({x,y,z,scaleX:size*(1.1+unit(h^0xc2b2ae35)*.8),scaleY:.025+size*.12,scaleZ:size*(.8+unit(h^0x165667b1)*.7),rotation:unit(h^0x51ed270b)*Math.PI*2,tiltX,tiltZ,color:palette[h%palette.length],parentIndex:i}));
+   colonies.push(Object.freeze({x,y,z,scaleX:size*(1.1+unit(h^0xc2b2ae35)*.8),scaleY:.025+size*.12,scaleZ:size*(.8+unit(h^0x165667b1)*.7),rotation:unit(h^0x51ed270b)*Math.PI*2,normalX:normalX/normalLength,normalY:normalY/normalLength,normalZ:normalZ/normalLength,tiltX,tiltZ,color:palette[h%palette.length],parentIndex:i}));
   }
  }
  return Object.freeze({colonies:Object.freeze(colonies),count:colonies.length,rockCount:rocks.length,seed,destinationId});
