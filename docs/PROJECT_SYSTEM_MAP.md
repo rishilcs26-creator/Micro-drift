@@ -1,3 +1,9 @@
+## Build 372: workshop and mechanic service-bay canopies
+
+- Adds full-width steel canopies over workshop and mechanic loading bays, including roof plates, fascia trim, four support columns, longitudinal beams and repeated roof ribs.
+- Canopies inherit building facade orientation and are terrain-sampled. Geometry is emitted through the existing static box batching path with shared materials; no collision, road, traffic or vehicle handling changes.
+- Regression tests cover deterministic service-building filtering, facade offsets, width/height bounds, orientation, caps, malformed records and runtime integration. Target-PC visual inspection and frame-time profiling remain outstanding.
+
 ## Build 369: farmstead elevated water towers
 
 - Adds one elevated water tower to each eligible farmstead, with a cylindrical tank, conical cap, four steel support legs, a square platform and two levels of structural cross-bracing.
