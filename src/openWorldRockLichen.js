@@ -1,0 +1,21 @@
+// Deterministic lichen colonies on exposed roadside rock faces.
+const hash=n=>{n=Math.imul(n^(n>>>16),0x7feb352d);n=Math.imul(n^(n>>>15),0x846ca68b);return (n^(n>>>16))>>>0;};
+const unit=n=>(hash(n)>>>0)/4294967296;
+const PALETTES=Object.freeze({desk:[0x65745b,0x77816a,0x8b8b70],pencil:[0x6d795d,0x85846b,0x9a9073],domino:[0x777c59,0x92906b,0xa39a76],watch:[0x526f59,0x68806a,0x849078],painter:[0x6e7859,0x8b8968,0xa19a78],vinyl:[0x68745e,0x82836a,0x999078],carpenter:[0x657054,0x7f8060,0x958c6d],scholar:[0x6b765f,0x858571,0x9a967e],mechanic:[0x66766d,0x7e8980,0x969a8a],breakfast:[0x777b55,0x92906a,0xa69c76],attic:[0x6d735e,0x85816c,0x9a9079]});
+export function createOpenWorldRockLichenPlan({rocks=[],seed=1,destinationId='desk',maxCount=1800,coverage=.58}={}){
+ if(!Array.isArray(rocks))throw new TypeError('Lichen rocks must be an array');
+ if(!Number.isInteger(seed)||!Number.isInteger(maxCount)||maxCount<0||maxCount>4000||!Number.isFinite(coverage)||coverage<0||coverage>1)throw new RangeError('Lichen settings are invalid');
+ const palette=PALETTES[destinationId]||PALETTES.desk,colonies=[];
+ for(let i=0;i<rocks.length&&colonies.length<maxCount;i++){
+  const rock=rocks[i];if(!rock||![rock.x,rock.y,rock.z,rock.scaleX,rock.scaleY,rock.scaleZ].every(Number.isFinite))continue;
+  const count=2+(hash(seed+i*97)%3);
+  for(let j=0;j<count&&colonies.length<maxCount;j++){
+   const h=hash(seed+i*977+j*131),angle=unit(h)*Math.PI*2,radius=Math.sqrt(unit(h^0x9e3779b9))*coverage;
+   const x=rock.x+Math.cos(angle)*rock.scaleX*radius*.78,z=rock.z+Math.sin(angle)*rock.scaleZ*radius*.78;
+   const y=rock.y+rock.scaleY*(.43+unit(h^0x85ebca6b)*.13);
+   const size=.12+unit(h^0x27d4eb2d)*.24;
+   colonies.push(Object.freeze({x,y,z,scaleX:size*(1.1+unit(h^0xc2b2ae35)*.8),scaleY:.025+size*.12,scaleZ:size*(.8+unit(h^0x165667b1)*.7),rotation:unit(h^0x51ed270b)*Math.PI*2,tiltX:rock.tiltX||0,tiltZ:rock.tiltZ||0,color:palette[h%palette.length],parentIndex:i}));
+  }
+ }
+ return Object.freeze({colonies:Object.freeze(colonies),count:colonies.length,rockCount:rocks.length,seed,destinationId});
+}
