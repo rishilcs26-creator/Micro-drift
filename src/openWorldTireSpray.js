@@ -6,10 +6,13 @@ export function createOpenWorldTireSprayState({capacity=64,seed=1}={}){
  const count=Math.round(clamp(finite(capacity,64),8,96));
  return {capacity:count,seed:(Math.floor(finite(seed,1))>>>0)||1,cursor:0,clock:0,particles:Array.from({length:count},()=>({life:0,maxLife:0,x:0,y:-100,z:0,vx:0,vy:0,vz:0,fade:0}))};
 }
-function emit(state,pose,intensity,speed,side,axle){
+function emit(state,pose,intensity,speed,side,axle,terrainHeightAt){
  const p=state.particles[state.cursor++%state.capacity],c=Math.cos(pose.yaw),sn=Math.sin(pose.yaw);
  const localX=side*.72,localZ=axle*1.08;
- p.x=pose.x+c*localX+sn*localZ;p.y=.16;p.z=pose.z-sn*localX+c*localZ;
+ p.x=pose.x+c*localX+sn*localZ;p.z=pose.z-sn*localX+c*localZ;
+ let groundHeight=0;
+ if(typeof terrainHeightAt==='function'){try{const sampled=terrainHeightAt(p.x,p.z);if(Number.isFinite(sampled))groundHeight=sampled;}catch{}}
+ p.y=groundHeight+.16;
  const backward=.28+speed*.032,spread=.34+intensity*.42;
  p.vx=-sn*backward+c*side*spread+(random(state)-.5)*.55;
  p.vz=c*backward+sn*side*spread+(random(state)-.5)*.55;
@@ -25,7 +28,7 @@ export function stepOpenWorldTireSpray(state,dt,conditions={}){
   state.clock+=delta;
   const speedBlend=clamp((speed-8)/34);
   const interval=.2-(.11*intensity*speedBlend);
-  while(state.clock>=interval){state.clock-=interval;for(const side of [-1,1])for(const axle of [-1,1])emit(state,pose,intensity,speed,side,axle);}
+  while(state.clock>=interval){state.clock-=interval;for(const side of [-1,1])for(const axle of [-1,1])emit(state,pose,intensity,speed,side,axle,conditions.terrainHeightAt);}
  }else state.clock=0;
  for(const p of state.particles){
   if(p.life>0){
