@@ -1,3 +1,9 @@
+## Build 388: retaining-wall continuous capstones
+
+- Adds a continuous precast capstone to each existing full-scale roadside retaining-wall segment, slightly overhanging the panel and spanning the structural piers.
+- Capstones use a contrasting concrete material and one additional InstancedMesh batch per map; existing wall panels, piers, collision capsules, road offsets and height profiles remain unchanged.
+- Adds renderer regression assertions and updates this system map. Visual architecture detail only; no terrain, road, collision or vehicle-physics changes. Close-range target-PC appearance and GPU profiling remain outstanding.
+
 ## Build 387: planted outer-settlement sidewalk fixtures
 
 - Adds deterministic, junction-cleared low-profile concrete planters along the eight outer-settlement street fabrics, positioned within the existing sidewalk band and bounded to 48 units per map.
