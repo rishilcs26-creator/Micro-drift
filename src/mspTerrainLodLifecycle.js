@@ -6,8 +6,8 @@ const keyFor=(mapId,chunk,extent,chunkSize)=>{const coordinates=worldToMspChunk(
 function validChunk(chunk){
  return chunk&&Number.isSafeInteger(chunk.id)&&Number.isSafeInteger(chunk.cx)&&Number.isSafeInteger(chunk.cz)&&Number.isSafeInteger(chunk.lod)&&chunk.lod>=0;
 }
-export function createMspTerrainLodLifecycle({mapId,initialChunks=[],applyChunk,extent=5000,chunkSize=1000,maxResidentChunks=initialChunks.length+2,loadBudget=2,unloadBudget=2}={}){
- if(typeof mapId!=='string'||!mapId||!Array.isArray(initialChunks)||!initialChunks.length||typeof applyChunk!=='function')throw new TypeError('MSP terrain lifecycle requires a map ID, initial chunks and apply callback');
+export function createMspTerrainLodLifecycle({mapId,initialChunks=[],applyChunk,onApplyFailure=null,extent=5000,chunkSize=1000,maxResidentChunks=initialChunks.length+2,loadBudget=2,unloadBudget=2}={}){
+ if(typeof mapId!=='string'||!mapId||!Array.isArray(initialChunks)||!initialChunks.length||typeof applyChunk!=='function'||(onApplyFailure!==null&&typeof onApplyFailure!=='function'))throw new TypeError('MSP terrain lifecycle requires a map ID, initial chunks and apply callback');
  if(!finite(extent)||extent<=0||!finite(chunkSize)||chunkSize<=0||Math.abs(extent*2/chunkSize-Math.round(extent*2/chunkSize))>1e-8)throw new RangeError('MSP terrain world chunk dimensions are invalid');
  if(!Number.isSafeInteger(maxResidentChunks)||maxResidentChunks<initialChunks.length+1||!Number.isSafeInteger(loadBudget)||loadBudget<1||!Number.isSafeInteger(unloadBudget)||unloadBudget<1)throw new RangeError('MSP terrain lifecycle budgets or resident capacity are invalid');
  if(initialChunks.some(chunk=>!validChunk(chunk))||new Set(initialChunks.map(chunk=>chunk.id)).size!==initialChunks.length||new Set(initialChunks.map(chunk=>keyFor(mapId,chunk,extent,chunkSize))).size!==initialChunks.length)throw new TypeError('MSP terrain chunks must have unique integer identities and world keys');
@@ -41,6 +41,7 @@ export function createMspTerrainLodLifecycle({mapId,initialChunks=[],applyChunk,
     lifecycle.requestUnload(nextKey);
     if(typeof releasePrevious==='function')releasePrevious();
     failedCount++;
+    if(onApplyFailure)onApplyFailure(chunk,error);
     throw error;
    }
    lifecycle.requestUnload(previousKey);
