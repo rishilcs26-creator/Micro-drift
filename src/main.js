@@ -2954,10 +2954,11 @@ function buildWorld() {
         for(const localZ of [-.3,-.1,.1,.3])for(const localX of [-.21,0,.21]){
           tactilePose.position.set(
             tile.x+Math.cos(tile.yaw)*localX+Math.sin(tile.yaw)*localZ,
-            gy+.058,
+            gy+tile.height+.012,
             tile.z-Math.sin(tile.yaw)*localX+Math.cos(tile.yaw)*localZ
           );
-          tactilePose.rotation.set(0,0,0);tactilePose.scale.set(.038,.026,.038);
+          // A 12 mm hemispherical stud rests directly on the 25 mm plate top.
+          tactilePose.rotation.set(0,0,0);tactilePose.scale.set(.038,.012,.038);
           tactilePose.updateMatrix();tactileStudBatch.setMatrixAt(tactileStudIndex++,tactilePose.matrix);
         }
       }
