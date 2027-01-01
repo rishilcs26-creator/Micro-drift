@@ -25,8 +25,9 @@ test('cliff toes and talus apron vertices conform to exact rendered mountain fac
  const plan=createMountainCliffTransitionPlan({peaks:peaks.slice(0,2),terrainSurfacePlan,seed:31});
  assert.ok(plan.sampledBaseVertices>0);assert.equal(plan.invalidBaseSamples,0);
  for(let i=0;i<plan.vertexCount;i+=6)for(const offset of [0,1,4,5]){
-  const x=plan.positions[(i+offset)*3],y=plan.positions[(i+offset)*3+1],z=plan.positions[(i+offset)*3+2],surface=sampleContinuousMountainBeltSurface(terrainSurfacePlan,x,z);
-  assert.ok(surface);const distance=Math.hypot(x-(offset<2?surface.normalX*.35:surface.normalX*.12),y-surface.height-(offset<2?surface.normalY*.35:surface.normalY*.12),z-(offset<2?surface.normalZ*.35:surface.normalZ*.12));assert.ok(distance<1e-9);
+  const x=plan.positions[(i+offset)*3],y=plan.positions[(i+offset)*3+1],z=plan.positions[(i+offset)*3+2],lift=offset<2?.35:.12;let qx=x,qz=z,surface;
+  for(let iteration=0;iteration<4;iteration++){surface=sampleContinuousMountainBeltSurface(terrainSurfacePlan,qx,qz);assert.ok(surface);qx=x-surface.normalX*lift;qz=z-surface.normalZ*lift;}
+  surface=sampleContinuousMountainBeltSurface(terrainSurfacePlan,qx,qz);assert.ok(surface);assert.ok(Math.hypot(x-qx-surface.normalX*lift,y-surface.height-surface.normalY*lift,z-qz-surface.normalZ*lift)<1e-8);
  }
  for(let i=0;i<plan.vertexCount;i+=6)for(const offset of [2,3]){const x=plan.positions[(i+offset)*3],y=plan.positions[(i+offset)*3+1],z=plan.positions[(i+offset)*3+2],surface=sampleContinuousMountainBeltSurface(terrainSurfacePlan,x,z);assert.ok(surface);assert.ok(y>=surface.height+24-1e-9);}
 });
