@@ -3167,3 +3167,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Mountain ecology now samples four nearby terrain heights around each candidate and derives a bounded topographic-position index: hollows receive positive shelter values and exposed ridges receive negative values. This is a local terrain-shape proxy, not a hydrology simulation.
 - Conifer and broadleaf acceptance probabilities rise modestly in sheltered terrain, while alpine scrub favours more exposed positions. The species-specific modifier is bounded (0.88–1.12), composes with the existing altitude and roadside ecotone weights, and preserves hard road clearance, slope rejection, deterministic placement and population caps.
 - Accepted records retain the terrain-position and shelter weights for diagnostics. Regression covers hollow/ridge polarity, invalid-sample fallback, bounded species response and deterministic plan output. Target-PC visual inspection and density/GPU profiling remain outstanding.
+
+
+## GrassUp hotfix: stale browser module cache
+
+- The missing `grassUp` declaration is present in the forest-understory scope and shared by the subsequent vegetation orientation passes. The earlier fix was merged and its Pages workflow completed successfully, including original vehicle GLB delivery verification.
+- A repeat report of the same ReferenceError indicates clients can still be executing an older cached entry module. The entry module URL now has a dedicated grassUp cache-busting token, and the service-worker shell cache advances from v3 to v4 so activation removes the stale shell cache.
+- Validation checks ensure the new module URL token and service-worker cache generation remain in place. Users with a stale open tab should reload once after publication; if the tab remains stale, close it and reopen the published site to activate the new service worker.
