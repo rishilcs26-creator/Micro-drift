@@ -3,7 +3,7 @@ import { sampleDriftRecoveryDamping } from './driftRecovery.js?v=adaptive-drift-
 import { distributeDynamicWheelLoads, calculateLoadSensitiveGrip } from './tireDynamics.js?v=weight-transfer-1';
 import {stepSuspensionLoadTransfer} from './suspensionLoadTransfer.js?v=build-318-transient-load-transfer-1';
 import { stepBrakeTemperature, brakeFadeFactor, BRAKE_AMBIENT_TEMPERATURE } from './brakeThermals.js?v=brake-thermal-1';
-import { distributeBrakeForces } from './brakeDistribution.js?v=brake-balance-2';
+import { distributeBrakeForces } from './brakeDistribution.js?v=build-321-load-sensitive-1';
 import { stepAbsPressureScales } from './absController.js?v=adaptive-abs-1';
 import { sampleFourWheelBrakeCooling } from './brakeCooling.js?v=adaptive-brake-cooling-1';
 import { stepEngineThermalState } from './engineCooling.js?v=adaptive-engine-thermal-1';
@@ -12,7 +12,7 @@ import { transmissionTorqueProtection } from './transmissionProtection.js?v=tran
 import { adaptiveTransmissionShiftThresholds } from './transmissionShiftStrategy.js?v=thermal-adaptive-shift-1';
 import { transmissionShiftTorqueFactor } from './transmissionShiftTorque.js?v=progressive-shift-torque-1';
 import { stepClutchThermalState } from './clutchThermals.js?v=clutch-thermal-wear-1';
-import { distributeDriveTorque } from './driveTorqueDistribution.js?v=rear-axle-torque-vectoring-1';
+import { distributeDriveTorque } from './driveTorqueDistribution.js?v=build-321-load-sensitive-1';
 import { stepTireWear, stepTireTemperature, tireTemperatureGripFactor, tirePressureGripFactor, tireCompoundSpec, TIRE_AMBIENT_TEMPERATURE } from './tireWear.js?v=tire-thermal-1';
 import {StuntScoringController} from './stuntScoring.js?v=stunt-score-1';
 import {stepVehicleVerticalPhysics} from './vehicle3dPhysics.js?v=vehicle-3d-collision-1';
@@ -35,7 +35,7 @@ import {applyAerodynamicDownforce} from './aerodynamicDownforce.js?v=speed-sensi
 import {sampleAdaptiveSteering} from './steeringDynamics.js?v=adaptive-high-speed-steering-1';
 import {calculateFourWheelLateralForces} from './fourWheelLateralForces.js?v=build-320-transient-tyre-relaxation-1';
 import {stepYawDynamics} from './yawDynamics.js?v=tyre-moment-yaw-dynamics-1';
-import {calculateCombinedSlipCapacity} from './combinedSlip.js?v=combined-slip-friction-circle-1';
+import {calculateCombinedSlipCapacity} from './combinedSlip.js?v=build-321-load-sensitive-1';
 import {V8_POWERTRAIN,sampleV8TorqueCurve} from './v8Powertrain.js?v=v8-powertrain-wheel-torque-1';
 // Macro Drift vehicle powertrain + chassis model.
 // Units: metres, seconds, kilograms, newtons, radians, m/s, RPM.
