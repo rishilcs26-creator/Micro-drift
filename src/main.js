@@ -2933,10 +2933,44 @@ function buildWorld() {
       addBox(scene,stripe.width,stripe.height,stripe.length,settlementCrosswalkMaterial,
         stripe.x,(Number.isFinite(ground)?ground:0)+.025,stripe.z,0,stripe.yaw,0);
     }
+    // Tactile warning pads mark both curbside ends of each settlement zebra crossing.
+    // Two shared instance batches keep the raised-stud surface bounded to two draw calls.
+    if(settlementStreetscape.tactilePavingCount>0){
+      const tactileTileMaterial=mat(0xb5a16c,.88,0);
+      const tactileStudMaterial=mat(0xd0bc82,.82,0);
+      const tactileTileBatch=new THREE.InstancedMesh(
+        new THREE.BoxGeometry(1,1,1),tactileTileMaterial,settlementStreetscape.tactilePavingCount
+      );
+      const tactileStudBatch=new THREE.InstancedMesh(
+        new THREE.SphereGeometry(1,6,4),tactileStudMaterial,settlementStreetscape.tactilePavingCount*12
+      );
+      const tactilePose=new THREE.Object3D();let tactileStudIndex=0;
+      for(let tileIndex=0;tileIndex<settlementStreetscape.tactilePavings.length;tileIndex++){
+        const tile=settlementStreetscape.tactilePavings[tileIndex];
+        const ground=sampleOpenWorldGroundHeight(tile.x,tile.z),gy=Number.isFinite(ground)?ground:0;
+        tactilePose.position.set(tile.x,gy+tile.height*.5,tile.z);
+        tactilePose.rotation.set(0,tile.yaw,0);tactilePose.scale.set(tile.width,tile.height,tile.length);
+        tactilePose.updateMatrix();tactileTileBatch.setMatrixAt(tileIndex,tactilePose.matrix);
+        for(const localZ of [-.3,-.1,.1,.3])for(const localX of [-.21,0,.21]){
+          tactilePose.position.set(
+            tile.x+Math.cos(tile.yaw)*localX+Math.sin(tile.yaw)*localZ,
+            gy+.058,
+            tile.z-Math.sin(tile.yaw)*localX+Math.cos(tile.yaw)*localZ
+          );
+          tactilePose.rotation.set(0,0,0);tactilePose.scale.set(.038,.026,.038);
+          tactilePose.updateMatrix();tactileStudBatch.setMatrixAt(tactileStudIndex++,tactilePose.matrix);
+        }
+      }
+      tactileTileBatch.instanceMatrix.needsUpdate=true;tactileStudBatch.instanceMatrix.needsUpdate=true;
+      tactileTileBatch.name='settlement-tactile-crossing-pads';tactileStudBatch.name='settlement-tactile-raised-studs';
+      tactileTileBatch.castShadow=false;tactileTileBatch.receiveShadow=true;
+      tactileStudBatch.castShadow=false;tactileStudBatch.receiveShadow=true;
+      scene.add(tactileTileBatch,tactileStudBatch);
+    }
     getOpenWorldRuntimeState().settlementStreetscapeReport={
       sidewalkCount:settlementStreetscape.sidewalkCount,
       curbCount:settlementStreetscape.curbCount,
-      crosswalkStripeCount:settlementStreetscape.crosswalkStripeCount,
+      crosswalkStripeCount:settlementStreetscape.crosswalkStripeCount,\n      tactilePavingCount:settlementStreetscape.tactilePavingCount,
       intersectionCount:settlementStreetscape.intersectionCount
     };
 
