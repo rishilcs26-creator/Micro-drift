@@ -3167,3 +3167,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Mountain ecology now samples four nearby terrain heights around each candidate and derives a bounded topographic-position index: hollows receive positive shelter values and exposed ridges receive negative values. This is a local terrain-shape proxy, not a hydrology simulation.
 - Conifer and broadleaf acceptance probabilities rise modestly in sheltered terrain, while alpine scrub favours more exposed positions. The species-specific modifier is bounded (0.88–1.12), composes with the existing altitude and roadside ecotone weights, and preserves hard road clearance, slope rejection, deterministic placement and population caps.
 - Accepted records retain the terrain-position and shelter weights for diagnostics. Regression covers hollow/ridge polarity, invalid-sample fallback, bounded species response and deterministic plan output. Target-PC visual inspection and density/GPU profiling remain outstanding.
+
+
+## Build 381: farmstead grain weighbridges
+
+- Eligible machinery yards now receive a deterministic static grain weighbridge beside the yard, with a raised deck, low approach ramps, safety rails, edge markings and a small operator display kiosk. The planner inherits farmyard orientation and filters undersized or malformed yard records.
+- The weighbridge is built inside the existing streamed architecture-detail cell and reuses shared materials and static box batching. It adds no moving machinery, gameplay interaction, collision, traffic, road-graph or vehicle-physics work.
+- Regression covers deterministic placement, yard eligibility, orientation/offset, deck/ramp dimensions, configuration bounds and runtime integration. Target-PC visual inspection and frame-time/GPU profiling remain required.
