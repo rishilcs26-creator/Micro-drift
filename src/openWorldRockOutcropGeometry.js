@@ -14,11 +14,15 @@ export function createOpenWorldRockOutcropGeometryData({seed=1,radialSegments=10
   const spec=rings[ring];
   for(let i=0;i<radialSegments;i++){
    const angle=i/radialSegments*Math.PI*2,noise=unit(seed+ring*131+i*17),lobe=.88+noise*.2+Math.sin(angle*3+seed*.17)*.055;
-   const radius=spec.r*lobe,x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
-   const y=spec.y+(unit(seed+ring*71+i*29)-.5)*.065;
+   // Narrow, continuous radial notches read as fractured weathering seams;
+   // higher-frequency strata warp breaks the otherwise regular ring silhouette.
+   const fracture=Math.pow(Math.max(0,Math.cos(angle*5+seed*.41)),20);
+   const fractureRidge=Math.sin(angle*radialSegments*.5+seed*.31+ring*.7)*.028;
+   const radius=spec.r*Math.max(.58,lobe+fractureRidge-fracture*.13),x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+   const y=spec.y+(unit(seed+ring*71+i*29)-.5)*.065+Math.sin(angle*7+seed*.13+ring*1.1)*.018;
    positions.push(x,y,z);
    const band=ring<=1?mix(bands[0],bands[1],ring*.35):ring<=3?mix(bands[1],bands[2],(ring-2)*.28):bands[2];
-   const variation=.94+unit(seed+ring*43+i*11)*.12;
+   const variation=(.94+unit(seed+ring*43+i*11)*.12)*(1-fracture*.34);
    colors.push(clamp(band[0]*variation,0,1),clamp(band[1]*variation,0,1),clamp(band[2]*variation,0,1));
   }
  }
