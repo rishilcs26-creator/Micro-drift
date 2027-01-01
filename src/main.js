@@ -150,6 +150,7 @@ import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './o
 import { createOpenWorldSettlementStreetscape } from './openWorldSettlementStreetscape.js?v=build-350-pedestrian-network-1';
 import { createOpenWorldSettlementLightingPlan } from './openWorldSettlementLighting.js?v=build-353-settlement-lighting-1';
 import { createOpenWorldSettlementFurniturePlan } from './openWorldSettlementFurniture.js?v=build-354-settlement-furniture-1';
+import { createOpenWorldSettlementSignPlan } from './openWorldSettlementSigns.js?v=build-355-settlement-wayfinding-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
 import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=build-522-safe-spatial-cell-indexes-2';
 import { disposeUniqueSceneResources } from './sceneResourceDisposal.js?v=build-523-deduplicated-scene-resource-disposal-1';
@@ -2282,6 +2283,32 @@ function buildWorld() {
     }
     getOpenWorldRuntimeState().settlementFurnitureReport={
       unitCount:settlementFurniture.unitCount,truncated:settlementFurniture.truncated
+    };
+    // Settlement wayfinding boards use one shared destination-specific canvas texture.
+    const settlementSigns=createOpenWorldSettlementSignPlan(openWorldLayout.settlementFabric?.paths||[]);
+    const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=256;
+    const signContext=signCanvas.getContext('2d');
+    signContext.fillStyle='#174b37';signContext.fillRect(0,0,512,256);
+    signContext.strokeStyle='#e9e3c8';signContext.lineWidth=12;signContext.strokeRect(8,8,496,240);
+    signContext.fillStyle='#fff5d9';signContext.textAlign='center';signContext.textBaseline='middle';
+    signContext.font='bold 42px sans-serif';signContext.fillText(String(map.name||'SETTLEMENT').toUpperCase().slice(0,22),256,96,450);
+    signContext.font='bold 27px sans-serif';signContext.fillText('LOCAL ROAD',256,174,430);
+    const settlementSignTexture=new THREE.CanvasTexture(signCanvas);
+    settlementSignTexture.colorSpace=THREE.SRGBColorSpace;settlementSignTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+    const settlementSignBoardMaterial=new THREE.MeshStandardMaterial({map:settlementSignTexture,color:0xffffff,roughness:.72,metalness:.04});
+    const settlementSignPostMaterial=mat(0x343a39,.7,.22),settlementSignTrimMaterial=mat(0xd8d0b8,.68,.18);
+    for(const sign of settlementSigns.signs){
+      const ground=sampleOpenWorldGroundHeight(sign.x,sign.z),baseY=Number.isFinite(ground)?ground:0;
+      const boardY=baseY+sign.poleHeight-.18;
+      addBox(scene,.105,sign.poleHeight,.105,settlementSignPostMaterial,
+        sign.x,baseY+sign.poleHeight*.5,sign.z,0,sign.yaw,0);
+      addBox(scene,sign.boardWidth,sign.boardHeight,.105,settlementSignBoardMaterial,
+        sign.x,boardY,sign.z,0,sign.yaw,0);
+      addBox(scene,sign.boardWidth+.08,.065,.13,settlementSignTrimMaterial,
+        sign.x,boardY+sign.boardHeight*.5,sign.z,0,sign.yaw,0);
+    }
+    getOpenWorldRuntimeState().settlementSignsReport={
+      signCount:settlementSigns.signCount,truncated:settlementSigns.truncated
     };
     for(const stripe of settlementStreetscape.crosswalks){
       const ground=sampleOpenWorldGroundHeight(stripe.x,stripe.z);
