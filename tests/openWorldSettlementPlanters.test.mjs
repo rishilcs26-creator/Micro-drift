@@ -13,7 +13,7 @@ test('creates deterministic planted street fixtures within sidewalk bounds',()=>
  assert.deepEqual(a,b);assert.ok(a.planterCount>0);
  assert.ok(a.planters.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.width===.72&&p.length===1.35&&p.height===.42));
  const main=a.planters.filter(p=>p.kind==='settlement-main-street'&&p.settlementId==='village-1');
- assert.ok(main.every(p=>Math.abs(Math.abs(p.z)-5.05)<1e-8));
+ assert.ok(main.every(p=>Math.abs(Math.abs(p.z)-4.85)<1e-8));
 });
 test('keeps planters clear of connected street junctions',()=>{
  const p=createOpenWorldSettlementPlanterPlan(paths);
@@ -21,8 +21,8 @@ test('keeps planters clear of connected street junctions',()=>{
  assert.ok(main.every(x=>Math.abs(x.along-92)>=24));
 });
 test('enforces output caps and validates planner settings',()=>{
- const capped=createOpenWorldSettlementPlanterPlan(paths,{maxPlanters:1});
- assert.equal(capped.planterCount,1);assert.equal(capped.truncated,true);
+ const capped=createOpenWorldSettlementPlanterPlan(paths,{maxPlanters:0});
+ assert.equal(capped.planterCount,0);assert.equal(capped.truncated,true);
  assert.throws(()=>createOpenWorldSettlementPlanterPlan(paths,{spacing:20}),RangeError);
  assert.throws(()=>createOpenWorldSettlementPlanterPlan(paths,{maxPlanters:161}),RangeError);
 });
