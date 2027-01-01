@@ -1,3 +1,11 @@
+## Build 307: terrain-following culvert scour channels
+
+- Added a bounded scour-channel planner for the downstream side of existing cross-road culverts. Each culvert mouth seeds a channel ribbon whose direction is derived from finite-difference terrain gradients and blended with the outward-from-road direction so channels do not turn back beneath the carriageway.
+- Each channel samples the authoritative terrain height along a 24 m tapered ribbon, with a shallow cross-section, darker wet trough, gravelly shoulders and deterministic surface variation. Geometry is combined into one indexed vertex-coloured mesh per destination rather than separate channel scene nodes.
+- Integrated the mesh beside existing headwalls, pipe sleeves, gravel aprons and riprap. The mesh is a visual surface dressing placed just above the sampled terrain; it does not excavate terrain elevation, simulate water flow, add collision bodies or change vehicle physics.
+- Hard channel, row and column budgets bound mesh size. Regression covers terrain-gradient direction, outward-flow constraints, determinism, invalid samples, geometry/index bounds, budget validation and runtime integration. Target-PC material inspection and GPU profiling remain outstanding.
+- Research basis: [Génevaux et al., Terrain Generation Using Procedural Models Based on Hydrology (2013)](https://doi.org/10.1145/2461912.2461996) discusses hydrology-derived terrain structures; [Grenier, Real-time Terrain Enhancement with Controlled Procedural Patterns (2023)](https://onlinelibrary.wiley.com/doi/full/10.1111/cgf.14992) explores spatially varying erosion features and flow-guided patterns.
+
 ## Build 306: flow-aligned procedural ground erosion
 
 - Added a world-space, anisotropic erosion/rill field to the shared open-world PBR ground shader. A slowly varying directional field rotates elongated noise bands, domain warping bends the channels, and a narrow groove plus wider sediment shoulder adds layered visual breakup.
