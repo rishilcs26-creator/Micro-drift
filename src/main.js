@@ -2212,6 +2212,8 @@ function buildWorld() {
     getOpenWorldCollisionRegistries().OPEN_WORLD_ARCHITECTURE_COLLIDERS=createOpenWorldArchitectureColliders(architecturePlan);
     const architectureLodCells=createOpenWorldArchitectureLodCells(architecturePlan.buildings,{cellSize:500});
     const architectureProxyMaterial=mat(0x62686b,.92,.02);
+    const storefrontGlass=mat(0x536c70,.24,.48),storefrontTrim=mat(0xc39a64,.56,.22);
+    const storefrontSign=mat(0x293238,.62,.18),storefrontPier=mat(0x777168,.82,.08);
     for(const cell of architectureLodCells){
       const detailGroup=new THREE.Group(),proxyGroup=new THREE.Group();
       detailGroup.name='open-world-architecture-detail-cell-'+cell.key;
@@ -2224,8 +2226,6 @@ function buildWorld() {
         groundAt:(x,z)=>sampleOpenWorldGroundHeight(x,z)
       });
       const storefrontPlan=createOpenWorldCommercialStorefrontPlan(cell.buildings,{maxStorefronts:48});
-      const storefrontGlass=mat(0x536c70,.24,.48),storefrontTrim=mat(0xc39a64,.56,.22);
-      const storefrontSign=mat(0x293238,.62,.18),storefrontPier=mat(0x777168,.82,.08);
       for(const storefront of storefrontPlan.storefronts){
         const ground=sampleOpenWorldGroundHeight(storefront.x,storefront.z),base=Number.isFinite(ground)?ground:0;
         const c=Math.cos(storefront.yaw),s=Math.sin(storefront.yaw);
