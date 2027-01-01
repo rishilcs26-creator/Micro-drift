@@ -17,7 +17,7 @@ export function createOpenWorldPropertyFencePlan(buildings,{maxLots=180,gateWidt
   addRun(b,-halfW,-halfGate,halfD,'front-back');addRun(b,halfGate,halfW,halfD,'front-back');
   addRun(b,-halfD,halfD,-halfW,'side');addRun(b,-halfD,halfD,halfW,'side');
   addPost(b,-halfGate,halfD,'gate');addPost(b,halfGate,halfD,'gate');
-  gates.push(Object.freeze({...point(b,0,halfD),yaw:b.yaw,width:gate,kind:b.kind,districtId:b.districtId}));
+  const hinge=point(b,-halfGate,halfD-gate*.5);gates.push(Object.freeze({...point(b,0,halfD),yaw:b.yaw,width:gate,leafX:hinge.x,leafZ:hinge.z,leafYaw:b.yaw+Math.PI/2,kind:b.kind,districtId:b.districtId}));
   lotCount++;
  }
  return Object.freeze({posts:Object.freeze(posts),rails:Object.freeze(rails),gates:Object.freeze(gates),lotCount,postCount:posts.length,railCount:rails.length,truncated:lotCount>=maxLots});
