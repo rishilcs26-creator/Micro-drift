@@ -2282,10 +2282,11 @@ function buildWorld() {
       const hayStoragePlan=createOpenWorldHayStoragePlan(cell.buildings,{maxFarmsteads:8});
       if(hayStoragePlan.bales.length){
         const bales=new THREE.InstancedMesh(hayBaleGeometry,hayBaleMaterial,hayStoragePlan.bales.length);
-        const transform=new THREE.Object3D();
+        const transform=new THREE.Object3D(),padKeys=new Set();
         hayStoragePlan.bales.forEach((bale,index)=>{
           const ground=sampleOpenWorldGroundHeight(bale.x,bale.z),base=Number.isFinite(ground)?ground:0;
-          addBox(detailGroup,bale.padWidth,.16,bale.padDepth,hayPadMaterial,bale.padX,base+.08,bale.padZ,0,bale.yaw,0);
+          const padKey=bale.buildingIndex+':'+bale.stackIndex;
+          if(!padKeys.has(padKey)){padKeys.add(padKey);addBox(detailGroup,bale.padWidth,.16,bale.padDepth,hayPadMaterial,bale.padX,base+.08,bale.padZ,0,bale.yaw,0);}
           transform.position.set(bale.x,base+bale.y+.46,bale.z);
           transform.rotation.set(0,bale.yaw,0);transform.scale.set(1,1,1);transform.updateMatrix();
           bales.setMatrixAt(index,transform.matrix);
