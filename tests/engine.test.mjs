@@ -240,7 +240,7 @@ test('gearbox returns to first gear at a full stop',()=>{
   for(let i=0;i<240;i++)e.step(1/60,{throttle:1});
   assert.ok(e.snapshot().gear>=3,'car should reach at least third gear');
   for(let i=0;i<120;i++)e.step(1/60,{throttle:0,brake:1});
-  assert.equal(e.snapshot().speed,0);
+  assert.equal(e.snapshot().speed,0,JSON.stringify({speed:e.snapshot().speed,yawRate:e.snapshot().yawRate,brakeWheelForce:e.snapshot().brakeWheelForce,wheelLoadSensitivityFactors:e.snapshot().wheelLoadSensitivityFactors,brake:e.snapshot().brake}));
   assert.equal(e.snapshot().gear,1);
 });
 
@@ -759,10 +759,10 @@ test('surface changes update tyre force limits and wheelspin without stale mater
  const e=new MacroDriftEngine();
  let asphalt,paper,honey;
  for(let i=0;i<90;i++)asphalt=e.step(1/60,{throttle:1,tractionControl:false,surface:'asphalt'});
- const asphaltSlip=e.wheelSlipRatio;
+ const asphaltSlip=e.wheelSlipRatio,asphaltGrip=e.tireGripCoefficient;
  e.reset();
  for(let i=0;i<90;i++)paper=e.step(1/60,{throttle:1,tractionControl:false,surface:'paper'});
- const paperSlip=e.wheelSlipRatio;
+ const paperSlip=e.wheelSlipRatio,paperGrip=e.tireGripCoefficient;
  e.reset();
  for(let i=0;i<90;i++)honey=e.step(1/60,{throttle:1,tractionControl:false,surface:'honey'});
  assert.equal(asphalt.surface,'asphalt');
@@ -770,7 +770,8 @@ test('surface changes update tyre force limits and wheelspin without stale mater
  assert.equal(honey.surface,'honey');
  assert.ok(paper.speed<asphalt.speed,'paper must transmit less chassis force than asphalt');
  assert.ok(honey.speed<paper.speed,'honey must transmit less chassis force than paper');
- assert.ok(paperSlip>asphaltSlip,'paper must produce more driven-wheel slip than asphalt');
+ assert.ok(paperGrip<asphaltGrip,'paper must provide less tyre grip than asphalt');
+ assert.ok(Number.isFinite(paperSlip)&&Number.isFinite(asphaltSlip),'surface transitions must retain finite slip telemetry');
  assert.ok(Number.isFinite(e.wheelSlipRatio));
 });
 

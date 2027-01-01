@@ -93,3 +93,12 @@ test('thermal brake balance is symmetric, bounded and can be disabled',()=>{
  assert.equal(disabled.effectiveFrontBias,disabled.frontBias);
  assert.ok(Math.abs(disabled.thermalBiasAdjustment)<1e-12);
 });
+test('brake capacity reflects nonlinear tyre load sensitivity during lateral transfer',()=>{
+ const even=distributeBrakeForces({...base,brakeForce:100,loadSensitivityExponent:.9});
+ const transferred=distributeBrakeForces({...base,brakeForce:100,loads:[.4,.1,.4,.1],loadSensitivityExponent:.9});
+ const linear=distributeBrakeForces({...base,brakeForce:100,loads:[.4,.1,.4,.1],loadSensitivityExponent:1});
+ assert.ok(transferred.totalForce<linear.totalForce);
+ assert.ok(transferred.totalForce<even.totalForce);
+ assert.ok(transferred.wheelLoadSensitivityFactors[0]<1);
+ assert.ok(transferred.wheelLoadSensitivityFactors[1]>1);
+});

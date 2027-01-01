@@ -1,3 +1,4 @@
+import {calculateTireLoadSensitivity} from './tireLoadSensitivity.js?v=build-321-load-sensitivity-1';
 import { adaptiveDifferentialLockTarget } from './differentialLockMap.js?v=adaptive-differential-lock-map-1';
 // Rear-axle limited-slip differential torque allocation.
 // Wheel order: rear-left, front-left, rear-right, front-right.
@@ -8,13 +9,15 @@ export function distributeDriveTorque({
  requestedForce=0,loads=[.25,.25,.25,.25],surfaceMu=[1,1,1,1],
  tireCondition=[1,1,1,1],tireGrip=[1,1,1,1],mass=1.15,
  throttle=0,slipAngle=0,drifting=false,airborne=false,differentialStrength=.72,
- previousLock=0,dt=1/60,lockResponseRate=18,speed=0,steer=0,differentialMap={},torqueVectoringStrength=.22
+ previousLock=0,dt=1/60,lockResponseRate=18,speed=0,steer=0,differentialMap={},torqueVectoringStrength=.22,loadSensitivityExponent=1
 }={}){
  const request=safe(requestedForce,0);
  const cleanLoads=Array.from({length:4},(_,i)=>Math.max(.001,safe(loads?.[i],.25)));
  const loadTotal=cleanLoads.reduce((a,b)=>a+b,0);
  const load=cleanLoads.map(v=>v/loadTotal);
- const capacities=[0,2].map(i=>airborne?0:Math.max(0,safe(surfaceMu?.[i],1))*load[i]*Math.max(.1,safe(mass,1.15))*9.81*2.7
+ const vehicleMass=Math.max(.1,safe(mass,1.15)),nominalWheelLoad=vehicleMass*9.81/4;
+ const wheelLoadSensitivityFactors=load.map(share=>calculateTireLoadSensitivity(share*vehicleMass*9.81,nominalWheelLoad,loadSensitivityExponent).factor);
+ const capacities=[0,2].map(i=>airborne?0:Math.max(0,safe(surfaceMu?.[i],1))*wheelLoadSensitivityFactors[i]*load[i]*vehicleMass*9.81*2.7
   *(.72+.28*clamp(safe(tireCondition?.[i],1),0,1))*clamp(safe(tireGrip?.[i],1),.2,1.2));
  const totalCapacity=capacities[0]+capacities[1];
  const delivered=Math.min(Math.abs(request),totalCapacity);
@@ -47,5 +50,5 @@ export function distributeDriveTorque({
  // stale pre-transfer share that would falsely brake the receiving wheel.
  const wheelForceDemand=requestedWheelForces.map((demand,index)=>Math.sign(request)*Math.max(Math.abs(demand),Math.abs(wheelForces[index])));
  return Object.freeze({wheelForces:Object.freeze(wheelForces),wheelForceDemand:Object.freeze(wheelForceDemand),wheelCapacities:Object.freeze([capacities[0],0,capacities[1],0]),
-  rearShares:Object.freeze(rearShares),totalForce:total,differentialLock:lock,differentialLockTarget:lockTarget,differentialLockSpeedFactor:lockMap.speedFactor,torqueVectoringBias:vectoringBias});
+  rearShares:Object.freeze(rearShares),totalForce:total,differentialLock:lock,differentialLockTarget:lockTarget,differentialLockSpeedFactor:lockMap.speedFactor,torqueVectoringBias:vectoringBias,wheelLoadSensitivityFactors:Object.freeze(wheelLoadSensitivityFactors)});
 }

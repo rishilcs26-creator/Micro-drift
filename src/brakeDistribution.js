@@ -1,3 +1,4 @@
+import {calculateTireLoadSensitivity} from './tireLoadSensitivity.js?v=build-321-load-sensitivity-1';
 // Per-wheel hydraulic brake allocation with static axle bias, dynamic axle load,
  // independent thermal fade and a tyre-contact friction ceiling.
  // Wheel order: rear-left, front-left, rear-right, front-right.
@@ -7,13 +8,15 @@ export function distributeBrakeForces({
  brake=0,brakeForce=28,frontBias=.62,loads=[.25,.25,.25,.25],
  temperatures=[22,22,22,22],surfaceMu=[1,1,1,1],lateralForces=[0,0,0,0],
  tireCondition=[1,1,1,1],tireTemperatureGrip=[1,1,1,1],tirePressureGrip=[1,1,1,1],
- pressureScales=[1,1,1,1],mass=1.15,airborne=false,thermalBiasStrength=.18
+ pressureScales=[1,1,1,1],mass=1.15,airborne=false,thermalBiasStrength=.18,loadSensitivityExponent=1
 }={}) {
  const pedal=clamp(safe(brake,0),0,1),maximum=clamp(safe(brakeForce,0),0,1e5);
  const bias=clamp(safe(frontBias,.62),.4,.8);
  const cleanLoads=Array.from({length:4},(_,i)=>Math.max(.001,safe(loads?.[i],.25)));
  const totalLoad=cleanLoads.reduce((sum,value)=>sum+value,0);
  const normalized=cleanLoads.map(value=>value/totalLoad);
+ const vehicleMass=Math.max(.1,safe(mass,1.15)),nominalWheelLoad=vehicleMass*9.81/4;
+ const wheelLoadSensitivityFactors=normalized.map(share=>calculateTireLoadSensitivity(share*vehicleMass*9.81,nominalWheelLoad,loadSensitivityExponent).factor);
  const requested=maximum*pedal,wheelForces=[0,0,0,0],wheelDemand=[0,0,0,0],wheelForceDemand=[0,0,0,0];
  const wheelCapacities=[0,0,0,0],wheelLateralDemand=[0,0,0,0];
  const frontLoad=normalized[1]+normalized[3],rearLoad=normalized[0]+normalized[2];
@@ -35,7 +38,7 @@ export function distributeBrakeForces({
    const condition=clamp(safe(tireCondition?.[index],1),0,1);
    const thermalGrip=clamp(safe(tireTemperatureGrip?.[index],1),.2,1.1);
    const pressureGrip=clamp(safe(tirePressureGrip?.[index],1),.82,1);
-   const contactCapacity=airborne?0:mu*normalized[index]*Math.max(.1,safe(mass,1.15))*9.81*2.5*(.72+.28*condition)*thermalGrip*pressureGrip;
+   const contactCapacity=airborne?0:mu*wheelLoadSensitivityFactors[index]*normalized[index]*vehicleMass*9.81*2.5*(.72+.28*condition)*thermalGrip*pressureGrip;
    const lateralDemand=Math.min(Math.abs(safe(lateralForces?.[index],0)),contactCapacity);
    const remainingLongitudinal=Math.sqrt(Math.max(0,contactCapacity*contactCapacity-lateralDemand*lateralDemand));
    wheelCapacities[index]=remainingLongitudinal;wheelLateralDemand[index]=lateralDemand;
@@ -48,6 +51,7 @@ export function distributeBrakeForces({
   frontBias:bias,effectiveFrontBias,thermalBiasAdjustment,frontAxleFade,rearAxleFade,totalForce:wheelForces.reduce((sum,value)=>sum+value,0),
   wheelForces:Object.freeze(wheelForces),wheelDemand:Object.freeze(wheelDemand),wheelForceDemand:Object.freeze(wheelForceDemand),
   wheelCapacities:Object.freeze(wheelCapacities),wheelLateralDemand:Object.freeze(wheelLateralDemand),
-  wheelFade:Object.freeze(temperatures.map(temp=>clamp(1-Math.max(0,safe(temp,22)-360)/540*.42,.58,1)))
+  wheelFade:Object.freeze(temperatures.map(temp=>clamp(1-Math.max(0,safe(temp,22)-360)/540*.42,.58,1))),
+  wheelLoadSensitivityFactors:Object.freeze(wheelLoadSensitivityFactors)
  });
 }
