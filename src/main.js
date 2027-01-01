@@ -3100,7 +3100,7 @@ function buildWorld() {
   // Build 382: rural roadside utility poles and sagged overhead distribution wires.
   // The bounded plan stays outside the shoulder; structural pieces are instanced and all wires share one line batch.
   if(openWorldLayout){
-    const utilityPlan=createOpenWorldUtilityLinePlan(trackData.roads,{maxPoles:144,spacing:42,minRoadLength:72,roadsideOffset:3.1,endClearance:10,seed:map.seed??1});
+    const utilityPlan=createOpenWorldUtilityLinePlan(trackData.roads,{maxPoles:144,spacing:42,minRoadLength:72,roadsideOffset:3.1,endClearance:10,seed:Number.isFinite(map.seed)?map.seed:1});
     if(utilityPlan.poleCount){
       const poleWood=mat(0x594735,.92,.02),poleSteel=mat(0x485158,.58,.42),poleInsulator=mat(0x9ca5a2,.28,.36),poleTransformer=mat(0x596166,.52,.42);
       const shaftMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(.26,8.25,.26),poleWood,utilityPlan.poleCount);
