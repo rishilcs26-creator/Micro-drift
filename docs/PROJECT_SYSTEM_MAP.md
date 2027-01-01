@@ -2788,3 +2788,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Forest-floor leaf litter, duff and moss patches now retain normalized surface normals derived from the same central-difference terrain samples used for slope rejection. Flat terrain produces upright normals; invalid samples and over-limit slopes remain rejected.
 - The Three.js instancing path aligns each low-profile litter/moss patch to its local terrain normal before applying its deterministic yaw, and seats the patch with a small normal-direction offset. Existing canopy association, destination palettes, road and district clearances, spacing, instance batching and visibility distances are preserved.
 - Regression covers finite unit normals, correct normal direction on planar grades and upright normals on flat terrain. Target-PC visual inspection and performance profiling remain outstanding.
+
+
+## Build 328: terrain-aligned roadside shrub canopies
+
+- Destination roadside shrubs now inherit the normalized local terrain normal from their source grass tuft, retaining the normal through deterministic offset, palette and spacing selection. Legacy grass records without normals receive a finite upright fallback.
+- The streamed Three.js shrub instances align their local up axis to the sampled ground normal before deterministic yaw and receive a small normal-direction seating offset. Existing shrub counts, palettes, wind response, spacing, road/district-safe source grass and spatial visibility batching are preserved.
+- Regression covers normalized slope inheritance, directional alignment and the legacy upright fallback. Target-PC visual inspection and vegetation-density/GPU profiling remain required.
