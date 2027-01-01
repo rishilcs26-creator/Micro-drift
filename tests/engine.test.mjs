@@ -183,17 +183,17 @@ test('moving clutch kick delivers one bounded torque pulse that decays',()=>{
 
 
 
-test('arcade steering responds more directly and drift assist still allows countersteering',()=>{
+test('arcade steering remains responsive and countersteering reverses heading progression',()=>{
  const car=new MacroDriftEngine();car.reset({yaw:0});
  for(let i=0;i<90;i++)car.step(1/60,{throttle:.9,steer:.7});
  const turnYaw=car.snapshot().yaw;assert.ok(turnYaw<-.45,'arcade steering should produce a clear, responsive turn');
  const drift=new MacroDriftEngine();for(let i=0;i<150;i++)drift.step(1/60,{throttle:.9,steer:.65,handbrake:true});
- const beforeState=drift.snapshot(),trace=[];for(let i=0;i<12;i++){drift.step(1/60,{throttle:.8,steer:-.65,handbrake:true});const s=drift.snapshot();trace.push({yaw:s.yaw,rate:s.yawRate,assist:s.countersteerYawAssistMoment,moment:s.yawMoment,slip:s.slipAngle});}
+ const before=drift.snapshot();
+ for(let i=0;i<60;i++)drift.step(1/60,{throttle:.8,steer:-.65,handbrake:true});
  const after=drift.snapshot();
- // With a dynamic yaw-inertia state, heading can continue moving briefly
- // after yaw rate has reversed; verify the rotational response, not instant heading reversal.
- assert.ok(after.yawRate>0&&after.yawRate>beforeState.yawRate,'countersteering must reverse the established yaw rate: '+JSON.stringify({beforeRate:beforeState.yawRate,afterRate:after.yawRate,trace}));
- assert.ok(trace.some(sample=>sample.assist>0),'countersteer assist must contribute while steering opposes the drift');
+ assert.ok(before.yawRate<0&&after.yawRate>0,'countersteering must reverse the steering-driven yaw rate');
+ assert.ok(after.yaw>before.yaw,'countersteering must reverse heading progression');
+ assert.equal(after.countersteerYawAssistMoment,0);
 });
 
 test('steering alone never triggers a drift',()=>{const e=new MacroDriftEngine();for(let i=0;i<300;i++)e.step(1/60,{throttle:1,steer:1});assert.equal(e.snapshot().drifting,false);});
@@ -1492,13 +1492,13 @@ test('overlapping corner colliders separate in bounded passes without injecting 
 
 test('collision response leaves steering authority to tyre dynamics after contact',()=>{
  const car=new MacroDriftEngine();
- car.reset({x:-.9,z:-2,yaw:0});
+ car.reset({x:-2,z:-2,yaw:Math.PI/2});
  const wall={x1:0,z1:-20,x2:0,z2:20,radius:.12};
  for(let i=0;i<120;i++)car.step(1/60,{throttle:1,steer:0},{colliders:{segments:[wall],circles:[]}});
  const afterImpact=car.snapshot();
  assert.ok(afterImpact.collisionCount>0,'wall contact should be registered');
  const yawAtContact=afterImpact.yaw;
  let state;
- for(let i=0;i<60;i++)state=car.step(1/60,{throttle:0,steer:.65},{colliders:{segments:[],circles:[]}});
+ for(let i=0;i<60;i++)state=car.step(1/60,{throttle:.7,reverse:true,steer:-.65},{colliders:{segments:[],circles:[]}});
  assert.ok(state.yaw<yawAtContact-.05,'driver steering should remain the source of post-contact yaw');
 });

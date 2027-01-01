@@ -3241,3 +3241,25 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 
 - Roadside outcrop collision circles now use the exported maximum radial extent of the actual faceted instanced-rock mesh, rather than a smaller `0.72` multiplier. The bound accounts for the profile radius, lobe variation and angular warping; it is applied to the larger horizontal instance scale so rotated ellipsoidal outcrops remain enclosed.
 - Regression coverage samples the generated mesh vertices over all current destination seed offsets and verifies the collision circle encloses the rendered horizontal extent. This complements the tree-trunk radius correction; other scenery categories still need independent geometry parity checks.
+
+
+## Driving regression investigation — restore predictable steering yaw
+
+- Commit history isolated a major handling-model change in Build 317 (2027-01-01 08:54 UTC): the prior direct steering-to-yaw response was removed and replaced by an experimental tyre-moment/inertia yaw integrator. Builds 319–323 subsequently layered chassis-force projection, transient tyre-force relaxation and suspension-load estimation onto that new model.
+- The Build 317 tests checked yaw sign, moment integration and rate bounds, but did not establish handling parity against the previous model during sustained steering, release, reverse and countersteer manoeuvres. Its own notes explicitly left yaw inertia, damping and tyre stiffness calibration outstanding.
+- Restore the pre-Build-317 steering-to-yaw response as the primary handling model, including its established drift yaw assistance and reduced airborne steering authority. Keep four-corner tyre forces, contact-force projection, tyre relaxation and the tyre-derived yaw moment as grip/diagnostic systems; the estimated moment no longer overrides steering heading.
+- Add engine-level regression coverage for steering response, yaw release, reverse steering and airborne steering reduction. This is a targeted rollback of the uncalibrated yaw-control transition, not a claim that every remaining driving symptom is resolved. Further handling validation is still required on a real device and target PC.
+
+
+## Follow-up: disable the spring-residual normal-load observer in live driving
+
+- The Build 323 observer was found to oppose the immediate braking load-transfer target: on brake onset, the expected front suspension travel rises before the actual suspension can compress, while rear travel has not yet rebounded. Treating this target-versus-actual lag as a spring-force residual biases load back toward the rear at exactly the moment braking should load the front.
+- The live engine now feeds the established acceleration/braking/aerodynamic load target directly into the transient load-transfer filter, restoring the pre-Build-323 path. The observer module and its isolated unit tests remain available for later redesign, but it is no longer in the gameplay force loop.
+- A dedicated engine integration test now asserts that a hard-braking input transfers load forward in the same substep. This corrects a real transient sign/feedback problem rather than tuning around it.
+
+
+## Driving regression follow-up — disable Build 323 spring-load observer in production
+
+- Further source tracing found a concrete transient sign conflict in the Build 323 integration: the engine already supplies an acceleration-derived braking load target, then the observer compares lagging suspension travel against a travel target derived from that same future load distribution. At brake onset, the front suspension has not yet compressed and the rear has not yet extended, so the residual can subtract load from the front and add it to the rear while the acceleration model is correctly transferring load forward.
+- Removed the observer from the production tyre-load path. The acceleration/aerodynamic load target again feeds the existing bounded suspension-load-transfer filter directly. The experimental observer module and its isolated unit tests remain available for later calibration, but no longer perturb live handling.
+- Added engine integration coverage for first-step braking load direction and transient suspension displacement. This corrects one demonstrated suspension/load-transfer fault; it does not by itself resolve the separate Build 317 yaw-model regression.

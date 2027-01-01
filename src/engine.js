@@ -2,7 +2,6 @@ import { forEachNearbyCollision } from './collisionSpatialGrid.js?v=static-colli
 import { sampleDriftRecoveryDamping } from './driftRecovery.js?v=adaptive-drift-recovery-1';
 import { distributeDynamicWheelLoads, calculateLoadSensitiveGrip } from './tireDynamics.js?v=weight-transfer-1';
 import {stepSuspensionLoadTransfer} from './suspensionLoadTransfer.js?v=build-318-transient-load-transfer-1';
-import {estimateSuspensionNormalLoads} from './suspensionNormalLoadObserver.js?v=build-323-suspension-force-load-observer-1';
 import {stepChassisAttitude} from './chassisAttitudeDynamics.js?v=build-321-attitude-dynamics-1';
 import { stepBrakeTemperature, brakeFadeFactor, BRAKE_AMBIENT_TEMPERATURE } from './brakeThermals.js?v=brake-thermal-1';
 import { distributeBrakeForces } from './brakeDistribution.js?v=brake-balance-2';
@@ -36,7 +35,6 @@ import {sampleAntiRollBar} from './antiRollBar.js?v=progressive-anti-roll-1';
 import {applyAerodynamicDownforce} from './aerodynamicDownforce.js?v=speed-sensitive-aero-downforce-1';
 import {sampleAdaptiveSteering} from './steeringDynamics.js?v=adaptive-high-speed-steering-1';
 import {calculateFourWheelLateralForces} from './fourWheelLateralForces.js?v=build-320-transient-tyre-relaxation-1';
-import {stepYawDynamics} from './yawDynamics.js?v=tyre-moment-yaw-dynamics-1';
 import {calculateCombinedSlipCapacity} from './combinedSlip.js?v=combined-slip-friction-circle-1';
 import {V8_POWERTRAIN,sampleV8TorqueCurve} from './v8Powertrain.js?v=v8-powertrain-wheel-torque-1';
 // Macro Drift vehicle powertrain + chassis model.
@@ -250,10 +248,16 @@ export class MacroDriftEngine {
     const steerAngle=steeringResponse.angle;
     this.steeringSpeedScale=steeringResponse.speedScale;
     this.countersteerAssist=steeringResponse.countersteerAssist;
-    // The prior substep's tyre-moment response supplies chassis yaw rate.
-    // Steering now creates yaw through the front tyre contact forces, not a
-    // separate bicycle-model yaw-rate override.
-    const yawRate=clamp(finite(this.yawRate,0),-(c.maxYawRate??8),c.maxYawRate??8);
+    // Keep the proven steering-to-yaw response as the primary handling model.
+    // The experimental tyre-moment-only yaw integrator made yaw response depend
+    // on uncalibrated force/inertia estimates and changed the established feel.
+    // Four-corner tyre forces remain active for lateral grip and telemetry.
+    const previousYawRate=finite(this.yawRate,0);
+    const driftYawAssist=(this.handbrake||this.clutchKick)&&speedBeforeTurn>2.5?1.18:1;
+    const yawRate=speedBeforeTurn>.08?-(oldLong/c.wheelbase)*Math.tan(steerAngle)*driftYawAssist*(this.airborne?.42:1):0;
+    this.yawRate=yawRate;
+    this.yawAcceleration=dt>1e-8?(yawRate-previousYawRate)/dt:0;
+    this.yaw+=yawRate*dt;
     const fx=Math.sin(this.yaw), fz=Math.cos(this.yaw);
     const rx=-Math.cos(this.yaw), rz=Math.sin(this.yaw);
     let longitudinal=this.vx*fx+this.vz*fz;
@@ -436,17 +440,16 @@ export class MacroDriftEngine {
     const brakeLoadTarget=this.brakeTarget>.05
       ?applyAerodynamicDownforce(brakeLoads,longitudinal,{mass:c.mass,coefficient:c.aerodynamicDownforceCoefficient??.00055,frontBalance:c.aerodynamicFrontBalance??.44,maxLoadFraction:c.aerodynamicMaxLoadFraction??.35}).loads
       :aerodynamicLoad.loads;
-    const staticTravel=c.suspensionTravel*.42;
+    const baseSuspensionTravel=c.suspensionTravel*.42;
     const rideHeightSettings=c.suspensionRideHeight||{};
-    const expectedSuspensionGeometry=this.suspension.map((wheel,index)=>{
-      const geometry=sampleSuspensionGeometry({front:wheel.front,speed:this.speed,surface:wheel.surface||this.surface,frontRideHeight:rideHeightSettings.front??0,rearRideHeight:rideHeightSettings.rear??0,highSpeedLowering:rideHeightSettings.highSpeedLowering??.012,offRoadLift:rideHeightSettings.offRoadLift??.022,airborne:this.airborne});
-      this.suspensionGeometryResponses[index]=geometry;
-      return geometry;
+    this.suspension.forEach((wheel,index)=>{
+      this.suspensionGeometryResponses[index]=sampleSuspensionGeometry({front:wheel.front,speed:this.speed,surface:wheel.surface||this.surface,frontRideHeight:rideHeightSettings.front??0,rearRideHeight:rideHeightSettings.rear??0,highSpeedLowering:rideHeightSettings.highSpeedLowering??.012,offRoadLift:rideHeightSettings.offRoadLift??.022,airborne:this.airborne});
     });
-    const expectedSuspensionTravel=this.suspension.map((wheel,index)=>this.airborne?c.suspensionTravel*.12:clamp(staticTravel+expectedSuspensionGeometry[index].travelOffset+(brakeLoadTarget[index]-.25)*c.suspensionTravel*3.2,c.suspensionTravel*.12,c.suspensionTravel*.88));
-    const springLoadEstimate=estimateSuspensionNormalLoads(brakeLoadTarget,this.suspension,expectedSuspensionTravel,{springRate:c.suspensionSpringRate,dampingRate:c.suspensionDamping,gravity:9.81,maxCorrection:c.suspensionMaxNormalLoadCorrection??.12,airborne:this.airborne});
-    this.suspensionSpringLoadCorrections=[...springLoadEstimate.corrections];
-    const loadTransfer=stepSuspensionLoadTransfer(springLoadEstimate.shares,this.suspension.map(wheel=>wheel.dynamicLoad),dt,{timeConstant:c.suspensionLoadTransferTimeConstant??.012});
+    // Use the acceleration-derived equilibrium load target directly. The Build 323
+    // spring observer compared lagging suspension travel with this future target,
+    // briefly subtracting front load and adding rear load at brake onset.
+    this.suspensionSpringLoadCorrections=[0,0,0,0];
+    const loadTransfer=stepSuspensionLoadTransfer(brakeLoadTarget,this.suspension.map(wheel=>wheel.dynamicLoad),dt,{timeConstant:c.suspensionLoadTransferTimeConstant??.012});
     const dynamicLoads=loadTransfer.shares;
     this.suspensionLoadTransferError=loadTransfer.settlingError;
     this.aerodynamicDownforceLoad=aerodynamicLoad.loadFraction;
@@ -487,26 +490,17 @@ export class MacroDriftEngine {
     this.lateralYawMoment=lateralTireResult.yawMoment;
     this.lateralGripUtilization=Math.max(0,...this.wheelLateralUtilization);
     this.lateralTireForce=lateralForce;
-    const yawInertia=c.yawInertia??c.mass*(c.wheelbase*c.wheelbase+(c.trackWidth??.96)*(c.trackWidth??.96))/12;
-    // Preserve a bounded arcade countersteer assist: when the driver steers
-    // against an established drift, the yaw rate is pulled toward the new
-    // steering target while the four tyre forces continue to supply the base moment.
-    const countersteeringAgainstYaw=(this.drifting||this.handbrake)&&this.steerTarget*yawRate>.05&&Math.abs(yawRate)>.08;
-    const countersteerTarget=countersteeringAgainstYaw?-Math.sign(yawRate)*Math.max(.8,Math.abs((oldLong/c.wheelbase)*Math.tan(steerAngle))):0;
-    const countersteerYawAssistMoment=countersteeringAgainstYaw?(countersteerTarget-yawRate)*yawInertia*clamp(c.countersteerYawResponseRate??18,0,18):0;
-    const appliedYawMoment=lateralTireResult.yawMoment+countersteerYawAssistMoment;
-    const yawDynamics=stepYawDynamics(yawRate,appliedYawMoment,dt,{yawInertia,damping:this.airborne?(c.airborneYawDamping??1.2):(c.yawDamping??.18),maxYawRate:c.maxYawRate??8});
-    this.yawRate=yawDynamics.yawRate;this.yawMoment=yawDynamics.yawMoment;this.yawAcceleration=yawDynamics.yawAcceleration;
-    this.countersteerYawAssistMoment=countersteerYawAssistMoment;
-    this.yaw+=yawDynamics.yawDelta;
-    const nextFx=Math.sin(this.yaw),nextFz=Math.cos(this.yaw),nextRx=-Math.cos(this.yaw),nextRz=Math.sin(this.yaw);
+    // Keep the tyre-derived moment available for diagnostics, but do not let
+    // the uncalibrated moment/inertia estimate override steering yaw response.
+    this.yawMoment=lateralTireResult.yawMoment;
+    this.countersteerYawAssistMoment=0;
     const recovery=sampleDriftRecoveryDamping({steer:this.steer,slipAngle:Math.atan2(lateral,Math.max(.05,Math.abs(longitudinal))),speed:speedBeforeTurn,drifting:this.drifting,dt});
     this.driftRecoveryDamping=recovery.damping;
     lateral*=recovery.damping;
     longitudinal=clamp(longitudinal+(lateralTireResult.longitudinalForceCorrection/c.mass)*dt,this.reverse?-4.5:0,c.maxSpeed);
     lateral+=(lateralForce/c.mass)*dt;
-    this.vx=nextFx*longitudinal+nextRx*lateral;
-    this.vz=nextFz*longitudinal+nextRz*lateral;
+    this.vx=fx*longitudinal+rx*lateral;
+    this.vz=fz*longitudinal+rz*lateral;
     const totalSpeed=Math.hypot(this.vx,this.vz);
     if(totalSpeed<1e-4){
       this.vx=0;this.vz=0;
@@ -628,16 +622,17 @@ export class MacroDriftEngine {
     if(this.boostActive){this.boostCharge=clamp(this.boostCharge-c.boostDurationDrain*dt,0,100);if(this.boostCharge<=0)this.boostActive=false;}
     this.distance+=this.speed*dt;
     // 2B: four independent spring-damper units respond to pitch and lateral load transfer.
-    const frontAntiRoll=sampleAntiRollBar(this.suspension[1]?.travel??staticTravel,this.suspension[3]?.travel??staticTravel,c.suspensionFrontAntiRollStrength??8);
-    const rearAntiRoll=sampleAntiRollBar(this.suspension[0]?.travel??staticTravel,this.suspension[2]?.travel??staticTravel,c.suspensionRearAntiRollStrength??6);
+    const frontAntiRoll=sampleAntiRollBar(this.suspension[1]?.travel??baseSuspensionTravel,this.suspension[3]?.travel??baseSuspensionTravel,c.suspensionFrontAntiRollStrength??8);
+    const rearAntiRoll=sampleAntiRollBar(this.suspension[0]?.travel??baseSuspensionTravel,this.suspension[2]?.travel??baseSuspensionTravel,c.suspensionRearAntiRollStrength??6);
     let frontTravel=0,rearTravel=0,leftTravel=0,rightTravel=0;
     for(const wheel of this.suspension){
       // Use the same four-wheel normal-load solution as tyre grip: acceleration
       // loads the rear axle, braking loads the front, and cornering loads the
       // outside wheels. This keeps suspension travel and tyre load in agreement.
       const wheelLoad=Number.isFinite(wheel.dynamicLoad)?wheel.dynamicLoad:.25;
-      const geometry=expectedSuspensionGeometry[this.suspension.indexOf(wheel)];
-      const target=this.airborne?c.suspensionTravel*.12:clamp(staticTravel+geometry.travelOffset+(wheelLoad-.25)*c.suspensionTravel*3.2,c.suspensionTravel*.12,c.suspensionTravel*.88);
+      const geometry=sampleSuspensionGeometry({front:wheel.front,speed:this.speed,surface:wheel.surface||this.surface,frontRideHeight:rideHeightSettings.front??0,rearRideHeight:rideHeightSettings.rear??0,highSpeedLowering:rideHeightSettings.highSpeedLowering??.012,offRoadLift:rideHeightSettings.offRoadLift??.022,airborne:this.airborne});
+      this.suspensionGeometryResponses[this.suspension.indexOf(wheel)]=geometry;
+      const target=this.airborne?c.suspensionTravel*.12:clamp(baseSuspensionTravel+geometry.travelOffset+(wheelLoad-.25)*c.suspensionTravel*3.2,c.suspensionTravel*.12,c.suspensionTravel*.88);
       // Compression and rebound use distinct damping: impacts are absorbed
       // firmly, while the suspension extends more freely to keep the tyres planted.
       const landingDamping=Number.isFinite(this.landingRecovery)?this.landingRecovery:0;
@@ -651,7 +646,7 @@ export class MacroDriftEngine {
       const springAcceleration=(target-wheel.travel)*c.suspensionSpringRate-wheel.velocity*damping+wheel.antiRollAcceleration;
       wheel.velocity=clamp(wheel.velocity+springAcceleration*dt,-2.8,2.8);
       wheel.travel=clamp(wheel.travel+wheel.velocity*dt,c.suspensionTravel*.08,c.suspensionTravel*.92);
-      wheel.load=this.airborne?.08:clamp(1+(staticTravel-wheel.travel)/Math.max(.01,staticTravel)*.42,.15,2.4);
+      wheel.load=this.airborne?.08:clamp(1+(baseSuspensionTravel-wheel.travel)/Math.max(.01,baseSuspensionTravel)*.42,.15,2.4);
       if(wheel.front)frontTravel+=wheel.travel;else rearTravel+=wheel.travel;
       if(wheel.right)rightTravel+=wheel.travel;else leftTravel+=wheel.travel;
     }
