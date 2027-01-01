@@ -35,3 +35,18 @@ test('empty and invalid requests are handled safely',()=>{
  assert.throws(()=>createOpenWorldShrubPlan({maxCount:1201}),RangeError);
  assert.throws(()=>createOpenWorldShrubPlan({minSpacing:2}),RangeError);
 });
+
+test('shrubs inherit normalized local terrain normals from their source grass tufts',()=>{
+ const graded=grass.map((tuft,i)=>({...tuft,normalX:-.12,normalY:.98,normalZ:.08}));
+ const plan=createOpenWorldShrubPlan({grass:graded,seed:31,maxCount:72});
+ assert.ok(plan.count>0);
+ for(const shrub of plan.shrubs){
+  assert.ok(Math.abs(Math.hypot(shrub.normalX,shrub.normalY,shrub.normalZ)-1)<1e-12);
+  assert.ok(shrub.normalX<0&&shrub.normalY>0&&shrub.normalZ>0);
+ }
+});
+test('shrubs use upright finite normals when legacy grass lacks terrain normals',()=>{
+ const plan=createOpenWorldShrubPlan({grass,seed:31,maxCount:72});
+ assert.ok(plan.count>0);
+ for(const shrub of plan.shrubs)assert.deepEqual([shrub.normalX,shrub.normalY,shrub.normalZ],[0,1,0]);
+});
