@@ -29,3 +29,18 @@ test('main scene builds tree geometry and placements from destination species pr
  assert.match(source,/treeSpecies\.profile\.canopyShapes\.map/);
  assert.match(source,/treeSpecies\.profile\.canopyHeights\[variant\]/);
 });
+
+test('species grouping preserves the terrain-conforming ground datum for canopy placement',()=>{
+ const sampled=trees.map((tree,index)=>({...tree,y:index*0.375}));
+ const plan=createOpenWorldTreeSpeciesPlan({trees:sampled,destinationId:'watch'});
+ for(const group of plan.groups)for(const tree of group){const source=sampled.find(item=>item.x===tree.x&&item.z===tree.z);assert.ok(source);assert.equal(tree.y,source.y);}
+});
+test('legacy species records without sampled height receive a finite fallback datum',()=>{
+ const plan=createOpenWorldTreeSpeciesPlan({trees:[{x:1,z:2,scale:1,rotation:0,variant:0}]});
+ assert.equal(plan.groups[0][0].y,0);
+});
+test('main canopy transforms use the shared sampled ground datum instead of re-sampling terrain',async()=>{
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/treeTransform\.position\.set\(tree\.x,tree\.y\+treeSpecies\.profile\.canopyHeights\[variant\]\*tree\.scale,tree\.z\)/);
+ assert.doesNotMatch(source,/const ground=sampleOpenWorldGroundHeight\(tree\.x,tree\.z\)/);
+});
