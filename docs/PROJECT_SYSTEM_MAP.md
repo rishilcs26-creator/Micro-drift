@@ -1,3 +1,12 @@
+## Build 338: terrain-roughness-driven mountain ecotones
+
+- Adds a deterministic local terrain-roughness proxy to mountain ecology, derived from the RMS height deviation across four cardinal samples 42 m from each candidate. The normalized roughness is bounded to [0,1] and is explicitly a local relief descriptor, not a soil-depth, geology or hydrology simulation.
+- Conifers and broadleaf trees receive modestly reduced acceptance on highly broken terrain; alpine scrub receives a modest increase. This composes with the existing altitude, road-edge and topographic-shelter suitability factors, producing more coherent forest pockets on smoother slopes and scrub on rugged exposed terrain without hard biome boundaries.
+- Accepted ecology records retain `terrainRoughness` and `roughnessSuitability` for deterministic diagnostics. Existing road-envelope rejection, slope limits, grove clustering, destination population caps and instance-batch interfaces remain unchanged.
+- Tests cover smooth/rough discrimination, malformed samples, bounded species responses, per-record diagnostics and seed determinism.
+- Model boundary: this is a bounded terrain-relief ecology proxy, not measured soil properties or a climate model. Visual density balance and GPU profiling still require target-PC inspection.
+- No vehicle GLBs, wheel geometry, road geometry, world topology or production gameplay simulation is changed.
+
 ## Build 321: rate-aware critically damped chassis attitude
 
 - Replaces the body pitch/roll first-order blend with a closed-form critically damped second-order response. The chassis now tracks suspension-derived pitch and roll targets with explicit angular-rate state, avoiding the instantaneous rate reset implicit in simple smoothing.
