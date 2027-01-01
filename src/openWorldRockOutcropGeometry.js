@@ -22,8 +22,14 @@ export function createOpenWorldRockOutcropGeometryData({seed=1,radialSegments=10
    const y=spec.y+(unit(seed+ring*71+i*29)-.5)*.065+Math.sin(angle*7+seed*.13+ring*1.1)*.018;
    positions.push(x,y,z);
    const band=ring<=1?mix(bands[0],bands[1],ring*.35):ring<=3?mix(bands[1],bands[2],(ring-2)*.28):bands[2];
+   // Cross-cutting mineral seams remain coherent from the lower strata to the crown.
+   // A narrow angular profile creates vein-like deposits without adding texture assets.
+   const veinPhase=angle*5+seed*.73+Math.sin(ring*.62+seed*.11)*.12;
+   const vein=Math.pow(Math.max(0,Math.cos(veinPhase)),18);
    const variation=(.94+unit(seed+ring*43+i*11)*.12)*(1-fracture*.42);
-   colors.push(clamp(band[0]*variation,0,1),clamp(band[1]*variation,0,1),clamp(band[2]*variation,0,1));
+   const weathered=band.map(channel=>channel*variation);
+   const mineral=rgb(0x393d38);
+   colors.push(...weathered.map((channel,index)=>clamp(mix([channel],[mineral[index]],vein*.68)[0],0,1)));
   }
  }
  for(let ring=0;ring<rings.length-1;ring++)for(let i=0;i<radialSegments;i++){
