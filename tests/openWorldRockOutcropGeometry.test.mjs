@@ -26,3 +26,13 @@ test('rock geometry rejects unsafe tessellation and ring settings',()=>{
  assert.throws(()=>createOpenWorldRockOutcropGeometryData({ringCount:3}),RangeError);
  assert.throws(()=>createOpenWorldRockOutcropGeometryData({seed:1.5}),RangeError);
 });
+
+test('variable ring counts retain ordered strata from base to crown',()=>{
+ const data=createOpenWorldRockOutcropGeometryData({seed:8,radialSegments:12,ringCount:8});
+ const ringHeights=[];
+ for(let ring=0;ring<data.ringCount;ring++){
+  let sum=0;for(let i=0;i<data.radialSegments;i++)sum+=data.positions[(ring*data.radialSegments+i)*3+1];
+  ringHeights.push(sum/data.radialSegments);
+ }
+ for(let i=1;i<ringHeights.length;i++)assert.ok(ringHeights[i]>ringHeights[i-1]);
+});
