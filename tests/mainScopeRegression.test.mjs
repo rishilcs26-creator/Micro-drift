@@ -200,53 +200,10 @@ test('MSP terrain LOD lifecycle uses the spatial generation adapter',()=>{
   assert.match(main,/return previousGeometry/);
 });
 
-test('isolated 200-per-map QA fleet starts after open-world boot and stops on pagehide',()=>{
-  const fleetImport=main.indexOf("worldDriveQaFleetRuntime.js?v=build-573-worldwide-terrain-survey-1&build-578-surface-aware-swarm-1&build-582-live-world-collision-qa-1&build-583-rendered-ground-survey-1&build-587-generated-road-live-collider-exact-terrain-qa-1");
-  const syncStart=main.indexOf("function syncQaFleetRuntime(){");
-  const initStart=main.indexOf("async function init(){");
-  const frameStart=main.indexOf("frame();",initStart);
-  const initSync=main.indexOf("syncQaFleetRuntime()",initStart);
-  assert.ok(fleetImport>=0,'runtime module must be imported');
-  assert.ok(syncStart>=0,'fleet lifecycle helper must exist');
-  assert.ok(frameStart>=0&&initSync>frameStart,'initial fleet scheduling must occur after the player render loop');
-  assert.match(main,/agentsPerMap:200/);
-  assert.match(main,/maxStepsPerTick:mobileGraphics\?2:8/);
-  assert.match(main,/maxMillisecondsPerTick:mobileGraphics\?1\.5:4/);
-  assert.match(main,/getStepBudget:\(\{playerActive,maxStepsPerTick\}\)=>mobileGraphics&&mobilePerformanceState\.averageFrameMs>24\?1:\(playerActive\?2:maxStepsPerTick\)/);
-  assert.match(main,/state\.started&&!state\.paused/);
-  assert.match(main,/addEventListener\('pagehide',\(\)=>qaFleetRuntime\?\.stop\(\)/);
-  assert.match(main,/qaFleet:qaFleetRuntime\?\.snapshot\?\.\(\)\?\?null/);
-  for(const [name,html] of [['open-world',readFileSync(new URL('../index.html',import.meta.url),'utf8')],['classic-race',readFileSync(new URL('../classic-race.html',import.meta.url),'utf8')]]){
-    assert.match(html,/build-570-adaptive-qa-fleet-budget-1/,name+' must request the adaptive fleet-enabled main module');
-    assert.match(html,/build-571-diverse-driving-swarm-1/,name+' must request the diversified fleet runtime');
-    assert.match(html,/build-572-open-world-qa-mode-gate-1/,name+' must request the open-world-only fleet lifecycle');
-    assert.match(html,/build-573-worldwide-terrain-survey-1/,name+' must request the world survey runtime');
-  }
-});
-
-
-test('autonomous QA fleet runs only in open-world mode and pauses for race mode',()=>{
-  const sync=main.match(/function syncQaFleetRuntime\(\)\{([\s\S]*?)\n\}/)?.[1]||'';
-  assert.ok(sync.includes("activeGameMode!=='openWorld'"),'route QA fleet must be gated to open-world mode');
-  assert.ok(sync.includes('qaFleetRuntime?.stop()'),'race mode must stop fleet scheduling');
-  assert.ok(sync.includes('agentsPerMap:200'),'keep 200 QA agents per destination');
-  assert.ok(sync.includes('getStepBudget:'),'preserve adaptive frame-pressure budgeting');
-  assert.ok(sync.includes('qaFleetRuntime.start()'),'open-world mode must start the isolated fleet');
-  const mode=main.match(/function setGameMode\(mode\)\{([\s\S]*?)\n\}/)?.[1]||'';
-  assert.ok(mode.includes('syncQaFleetRuntime()'),'mode changes must update QA fleet scheduling');
-  const init=main.match(/async function init\(\)\{([\s\S]*?)\n\}/)?.[1]||'';
-  assert.ok(init.includes('syncQaFleetRuntime()'),'initial mode must determine QA fleet startup');
-});
-
-
-test('QA fleet runtime traverses generated ribbons while preserving rendered-ground and live-collider bindings',()=>{
- const runtime=readFileSync(new URL('../src/worldDriveQaFleetRuntime.js',import.meta.url),'utf8');
- assert.ok(runtime.includes("import {MAPS,buildTrackGeometry,buildOpenWorldGeometry} from './maps.js?v=build-590-remote-lookout-discoveries-1&build-595-lookout-route-integration-1'"));
- assert.ok(runtime.includes('createWorldDriveQaRoutePlans(layout.ribbons)'));
- assert.ok(runtime.includes('route.width')&&runtime.includes('route.recoveryRoute'));
- assert.ok(runtime.includes('setMapCollisionQuery')&&runtime.includes('clearMapCollisionQueries'));
- assert.ok(runtime.includes('setMapTerrainSampler')&&runtime.includes('clearMapTerrainSamplers'));
- assert.ok(runtime.includes("surface:map.offroad,surfaceAt"));
+test('production gameplay contains no autonomous QA test-car fleet or scheduler',()=>{
+ assert.doesNotMatch(main,/worldDriveQaFleet|qaFleetRuntime|syncQaFleetRuntime|__macroDriftQaFleet/);
+ assert.match(main,/removeItem\('macro-drift\.qa-fleet-checkpoint\.v1'\)/);
+ assert.match(main,/removeItem\('macro-drift\.qa-fleet-checkpoint\.v1\.previous'\)/);
 });
 
 test('remote lookout access aprons load with both game entrypoints and use the live ground sampler',()=>{
@@ -283,11 +240,9 @@ test('remote lookout access connectors are integrated into the authoritative map
  assert.ok(main.includes("maps.js?v=msp-nine-imported-destinations-2"));
 });
 
-test('MSP world foundation is loaded by the QA runtime and both game entrypoints',()=>{
- assert.ok(main.includes('build-598-msp-world-foundations-1'));
- assert.ok(main.includes('createWorldDriveQaFleetRuntime'));
- const index=readFileSync(new URL('../index.html',import.meta.url),'utf8'),classic=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.match(index,/build-598-msp-world-foundations-1/);assert.match(classic,/build-598-msp-world-foundations-1/);
+test('MSP road graph remains integrated after retiring the QA fleet',()=>{
+  assert.ok(main.includes("mspRoadGraph.js?v=build-601-msp-road-graph-1"));
+  assert.ok(main.includes('createMspRoadGraph'));
 });
 
 test('MSP chunk lifecycle owns regional terrain LOD mesh replacements and diagnostics',()=>{

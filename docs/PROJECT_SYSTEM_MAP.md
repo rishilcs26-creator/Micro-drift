@@ -373,8 +373,15 @@ Repository inventory at the time this map was authored: **217 JavaScript source 
 | Vehicle assets | `src/referenceVehicleModels.js`, `src/vehicleWheelSegmentation.js`, `src/vehicleGrounding.js`, `src/vehiclePBR*.js`, `scripts/*Vehicle*.mjs` | Original GLB loading, wheel diagnostics, fit/grounding, PBR finish and mobile LOD pipeline. |
 | PC visual quality | `src/pc*.js`, `src/postProcessing.js` | PC graphics profiles, adaptive resolution, GPU timing, cascaded shadows, reflections, fog, heat haze and volumetric smoke. |
 | Player/gameplay | `src/inputControls.js`, `src/viewCameras.js`, `src/rivalAI.js`, `src/raceProgression.js`, `src/route*.js`, `src/stunt*.js` | Driving input, camera modes, rival drivers, race flow, routes, recovery and stunts. |
-| QA and diagnostics | `src/worldDriveQaFleetRuntime.js`, `src/worldDriveQaFleet.js`, `src/collisionSpatialGrid.js`, `src/sessionDiagnostics.js`, `src/startupDiagnostics.js` | Isolated 2,200-agent fleet (200 per destination), six driving profiles, analytical 10 km survey and active-map rendered static-collider QA through a separate query cursor; time-sliced, checkpointed and separate from player physics. |
+| QA and diagnostics | `src/collisionSpatialGrid.js`, `src/sessionDiagnostics.js`, `src/startupDiagnostics.js`, `src/simBot.js` | Offline regression tests and opt-in diagnostic tooling; no autonomous test-car fleet is created, scheduled, rendered or persisted during normal gameplay. |
 | Build and validation | `scripts/*.mjs`, `tests/*.test.mjs`, `.github/workflows/*.yml` | Asset intake, code checks, regression tests, vehicle diagnostics and deployment. |
+
+## Build294 — production test-car fleet removal
+
+- Removed the production autonomous QA fleet integration completely: no 200-agent-per-destination logical cars, background vehicle engines, idle scheduling, map collision/terrain bindings, browser global, or fleet snapshot in the playable runtime.
+- Deleted the now-retired fleet scheduler, runtime adapter, route planner, terrain survey planner, checkpoint store and their dedicated unit tests. Offline regression tests and explicit diagnostics remain the validation path.
+- Game startup clears the former fleet checkpoint and backup keys from local storage so stale test-car state cannot be resumed.
+- This does not remove player vehicles or alter the separate ambient road-traffic gameplay system.
 
 ## Destination roster
 
@@ -392,11 +399,9 @@ Repository inventory at the time this map was authored: **217 JavaScript source 
 
 ## QA execution policy
 
-- The production runtime activates the isolated QA fleet only while open-world mode is selected: 200 logical agents per active imported destination across nine maps (1,800 total). Engines are lazy-created, scheduler work is idle-time sliced, and no agent shares the player's physics engine. Switching to race mode stops fleet scheduling; returning to open-world mode resumes it. Checkpoints are stored locally in the browser; telemetry is not uploaded to a server.
-- When a destination is built, its QA agents receive an independent query cursor over that destination's exact static collision grid. The cell map and collider records are shared read-only; the player's and QA fleet's mutable query epochs/WeakMaps are separate. Route rails are retained as query segments, and per-agent rendered-world collision steps are persisted and summarized per map.
-- The selected destination also injects the exact regional heightfield and surface-aware tyre ground-contact callbacks used by the player into its 41 × 41 QA survey. Reports distinguish macro terrain height, tyre ground-contact height and authored surface classification. Per-agent rendered-ground-contact steps are checkpointed and aggregated separately from analytical biome estimates. Clearing/rebuilding the map removes both the old collision grid and old terrain callbacks before new samplers are bound.
-- Only the currently built destination is bound at a time; the other eight imported maps retain route/analytical QA until selected. This does not claim simultaneous exact height/collider coverage across all eleven maps.
-- Validation also uses the offline Node regression suite and explicit browser diagnostics. The player and isolated QA agents use separate full vehicle physics engines; bounded ambient road traffic remains kinematic scenery with lightweight collision proxies.
+- Normal gameplay does not create or run autonomous test cars. The former production 200-agent-per-destination QA fleet, its background physics engines, idle scheduler, map bindings and checkpoint persistence have been removed.
+- Startup clears the retired `macro-drift.qa-fleet-checkpoint.v1` and backup keys from browser storage so stale fleet state is not retained or resumed.
+- QA now relies on the offline Node regression suite and explicit diagnostic tooling; neither creates a persistent background fleet in the playable world. Ambient road traffic is a separate gameplay feature and is not part of the retired test-car fleet.
 - Runtime budget is reserved for player physics, world streaming, rendering and environmental systems. Performance claims still require browser profiling on representative target PC hardware.
 
 ## Outer settlement discovery sites
