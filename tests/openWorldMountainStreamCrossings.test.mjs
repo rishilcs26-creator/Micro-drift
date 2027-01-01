@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createMountainStreamCrossingPlan} from '../src/openWorldMountainStreamCrossings.js';
 const path={id:0,width:5.2,points:[{x:-24,y:-1.68,z:0},{x:-12,y:-1.88,z:0},{x:0,y:-2.08,z:0},{x:12,y:-2.28,z:0},{x:24,y:-2.48,z:0}]};
 const road={x:0,z:0,yaw:0,length:100,width:9};
-const args={paths:[path],roads:[road],maxCrossings:12,bankWidth:1.8,wallThickness:.72,innerRise:2.15,roadMargin:1.6,waterLift:.32,segments:16,seed:17};
+const args={paths:[path],roads:[road],maxCrossings:12,bankWidth:1.8,wallThickness:.72,innerRise:2.15,roadMargin:1.6,segments:16,seed:17};
 
 test('detects a transverse stream-road intersection and builds a closed stone arch barrel',()=>{
  const plan=createMountainStreamCrossingPlan(args);
@@ -43,9 +44,11 @@ test('deduplicates adjacent road-segment intersections along the same stream cro
 });
 
 test('respects crossing budget and remains deterministic for fixed terrain paths and roads',()=>{
+ const longPath={...path,points:Array.from({length:9},(_,i)=>({x:-240+i*60,y:-2-i*.02,z:0}))};
  const roads=Array.from({length:8},(_,i)=>({...road,x:i*60-210,z:0}));
- const p=createMountainStreamCrossingPlan({...args,roads,maxCrossings:3});
- assert.ok(p.crossingCount<=3);
+ const p=createMountainStreamCrossingPlan({...args,paths:[longPath],roads,maxCrossings:3});
+ assert.equal(p.candidateCount,8);
+ assert.equal(p.crossingCount,3);
  assert.deepEqual(p,createMountainStreamCrossingPlan({...args,roads,maxCrossings:3}));
  assert.equal(createMountainStreamCrossingPlan({...args,maxCrossings:0}).crossingCount,0);
 });
@@ -68,4 +71,11 @@ test('rejects a crossing whose water surface cannot fit below the road crown',()
  const plan=createMountainStreamCrossingPlan({...args,paths:[highWater]});
  assert.equal(plan.crossingCount,0);
  assert.equal(plan.rejectedClearanceCount,1);
+});
+
+test('runtime integrates the bounded crossing planner and one combined arch mesh',()=>{
+ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/createMountainStreamCrossingPlan\(\{paths:streamPlan\.paths,roads:trackData\.roads,maxCrossings:12/);
+ assert.match(main,/mountainStreamCrossingReport/);
+ assert.match(main,/open-world-mountain-stream-stone-arch-culvert-crossings/);
 });
