@@ -1,10 +1,10 @@
 // Bounded agricultural machinery hardstands beside eligible farmstead buildings.
 const finite=Number.isFinite;
-export function createOpenWorldFarmMachineryYardPlan(buildings,{maxYards=4,width=15,depth=12,sideClearance=5,alongOffset=0,bayCount=3,bayWidth=3.4,bayLength=8.2,edgeMargin=1.1}={}){
+export function createOpenWorldFarmMachineryYardPlan(buildings,{maxYards=4,width=15,depth=12,sideClearance=5,alongOffset=16,bayCount=3,bayWidth=3.4,bayLength=8.2,edgeMargin=1.1}={}){
  if(!Array.isArray(buildings)||!Number.isInteger(maxYards)||maxYards<0||maxYards>16||
   ![width,depth,sideClearance,alongOffset,bayWidth,bayLength,edgeMargin].every(finite)||
   !Number.isInteger(bayCount)||width<12||width>22||depth<9||depth>18||sideClearance<2||sideClearance>12||
-  Math.abs(alongOffset)>12||bayCount<2||bayCount>4||bayWidth<2.8||bayWidth>4.2||bayLength<5||bayLength>12||
+  Math.abs(alongOffset)>24||bayCount<2||bayCount>4||bayWidth<2.8||bayWidth>4.2||bayLength<5||bayLength>12||
   edgeMargin<.5||edgeMargin>2||bayCount*bayWidth+(bayCount+1)*edgeMargin>width)
   throw new RangeError('Farm machinery yard settings are invalid');
  const yards=[];
