@@ -1,5 +1,6 @@
 // Terrain-following meadow groundcover and wildflowers, kept clear of exposed peak rock.
 import { createRoadEnvelopeIndex } from './openWorldRoadSafety.js?v=shared-road-envelope-index-1';
+import { sampleContinuousMountainBeltSurface } from './openWorldMountainSurface.js?v=exact-mountain-surface-1';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hash=n=>{const x=Math.sin(n*157.31+91.7)*43758.5453;return(x-Math.floor(x))*2-1;};
 const unit=n=>hash(n)*.5+.5;
@@ -9,13 +10,13 @@ export function createMountainMeadowPlan({terrain=[],peaks=[],innerRadius=1350,o
  const stride=angularSegments+1,expected=(radialSegments+1)*stride*3;
  if(terrain.length!==expected||!terrain.every(Number.isFinite))throw new RangeError('Mountain meadow terrain grid is invalid');
  for(const road of roads)if(!road||![road.x,road.z,road.yaw,road.length,road.width].every(Number.isFinite)||road.length<=0||road.width<=0)throw new RangeError('Mountain meadow road descriptors are invalid');
+ const terrainSurfacePlan={positions:terrain,angularSegments,radialSegments,innerRadius,outerRadius};
  const roadSafetyIndex=roadIndex||createRoadEnvelopeIndex(roads,{cellSize:128,margin:64});
  const validPeaks=peaks.filter(p=>p&&[p.x,p.z,p.width,p.height].every(Number.isFinite)&&p.width>0&&p.height>0);
- const heightAt=(r,a)=>{const rr=clamp((r-innerRadius)/(outerRadius-innerRadius)*radialSegments,0,radialSegments),aa=((a%(Math.PI*2))+Math.PI*2)%(Math.PI*2)/(Math.PI*2)*angularSegments,ri=Math.min(radialSegments-1,Math.floor(rr)),ai=Math.min(angularSegments-1,Math.floor(aa)),u=rr-ri,v=aa-ai,h=(i,j)=>terrain[(i*stride+j)*3+1],h00=h(ri,ai),h01=h(ri,ai+1),h10=h(ri+1,ai),h11=h(ri+1,ai+1);return u+v<=1?h00*(1-u-v)+h01*v+h10*u:h01*(1-u)+h11*(u+v-1)+h10*(1-v);};
- const heightAtWorld=(x,z)=>heightAt(Math.hypot(x,z),Math.atan2(z,x));
- const surfaceAt=(r,a)=>{const x=Math.cos(a)*r,z=Math.sin(a)*r,d=3,dx=(heightAtWorld(x+d,z)-heightAtWorld(x-d,z))/(2*d),dz=(heightAtWorld(x,z+d)-heightAtWorld(x,z-d))/(2*d),length=Math.hypot(dx,1,dz)||1;return{normalX:-dx/length,normalY:1/length,normalZ:-dz/length,slope:Math.atan(Math.hypot(dx,dz))*180/Math.PI};};
+ const surfaceAt=(r,a)=>sampleContinuousMountainBeltSurface(terrainSurfacePlan,Math.cos(a)*r,Math.sin(a)*r);
+ const heightAt=(r,a)=>surfaceAt(r,a)?.height??0;
  const patches=Array.from({length:16},(_,i)=>{const a=unit(seed*71+i*13)*Math.PI*2,r=innerRadius+180+unit(seed*89+i*17)*(outerRadius-innerRadius-360);return{x:Math.cos(a)*r,z:Math.sin(a)*r,radius:170+unit(seed*113+i*23)*230};});
- const sample=(count,offset,kind)=>{const out=[];for(let i=0;i<count*65&&out.length<count;i++){const r=innerRadius+100+unit(seed*31+i*19+offset)*(outerRadius-innerRadius-200),a=unit(seed*43+i*29+offset)*Math.PI*2,x=Math.cos(a)*r,z=Math.sin(a)*r,y=heightAt(r,a),surface=surfaceAt(r,a),slope=surface.slope;if(slope<minSlope||slope>maxSlope||!roadSafetyIndex.isClear(x,z,roadClearance))continue;
+ const sample=(count,offset,kind)=>{const out=[];for(let i=0;i<count*65&&out.length<count;i++){const r=innerRadius+100+unit(seed*31+i*19+offset)*(outerRadius-innerRadius-200),a=unit(seed*43+i*29+offset)*Math.PI*2,x=Math.cos(a)*r,z=Math.sin(a)*r,surface=surfaceAt(r,a);if(!surface)continue;const y=surface.height,slope=surface.slope;if(slope<minSlope||slope>maxSlope||!roadSafetyIndex.isClear(x,z,roadClearance))continue;
   const lower=smooth((y-8)/36)*(1-smooth((y-105)/55)),upper=smooth((y-65)/55)*(1-smooth((y-165)/48)),altitude=kind==='grass'?.72*lower+.48*upper:.52*lower+.9*upper;if(altitude<.08)continue;
   let patch=0,edge=0;for(const p of patches){const d=Math.hypot(x-p.x,z-p.z)/p.radius;patch=Math.max(patch,Math.exp(-d*d*1.5));edge=Math.max(edge,Math.exp(-Math.pow((d-.88)*2.5,2)));}
   if(validPeaks.some(p=>Math.hypot(x-p.x,z-p.z)<p.width*.72+rockClearance))continue;
