@@ -400,8 +400,9 @@ test('main weather and day-night systems read time from the active environment o
 
 test('weather and day-night profiles are owned by the destination environment context, not module globals',()=>{assert.doesNotMatch(main,/let weatherProfile=null/);assert.doesNotMatch(main,/dayNightLighting=null/);assert.match(main,/setWorldEnvironmentState\('weatherProfile'/);assert.match(main,/setWorldEnvironmentState\('dayNightLighting'/);assert.match(main,/getWorldEnvironmentState\('weatherProfile'\)/);assert.match(main,/getWorldEnvironmentState\('dayNightLighting'\)/);});
 
-test('ambient traffic runtime instances are stored in the world environment owner, not a module global',()=>{assert.doesNotMatch(main,/ambientTraffic=null/);assert.match(main,/setWorldEnvironmentState\('ambientTraffic',\{plan:trafficPlan/);assert.match(main,/const ambientTraffic=getWorldEnvironmentState\('ambientTraffic'\)/);});
-
+test('playable open-world runtime contains no ambient non-player traffic vehicle system',()=>{
+ assert.doesNotMatch(main,/openWorldTraffic(?:Lighting|Collision)?\\.js|ambientTraffic|trafficPlan|sampleOpenWorldTraffic|createOpenWorldTraffic|OPEN_WORLD_TRAFFIC_COLLIDERS/);
+});
 
 test('night-sky and night-road visual instances are owned by the active destination environment, not module globals',()=>{for(const name of ['nightSky','nightRoadMarkers','roadsideLuminaires','destinationWindowGlow']){assert.doesNotMatch(main,new RegExp('\\b'+name+'\\s*=\\s*null'));assert.match(main,new RegExp("setWorldEnvironmentState\\('"+name+"'"));assert.match(main,new RegExp("getWorldEnvironmentState\\('"+name+"'"));}});
 
@@ -434,7 +435,7 @@ test('open-world discovery journal data, scan clock and audit-map identity are d
 
 
 test('map collision registries are destination-owned rather than shared module globals',()=>{
- for(const name of ['OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS','OPEN_WORLD_ARCHITECTURE_COLLIDERS','OPEN_WORLD_BARRIER_COLLIDERS','OPEN_WORLD_BRIDGE_COLLIDERS','OPEN_WORLD_ROADSIDE_COLLIDERS','OPEN_WORLD_RETAINING_WALL_COLLIDERS','OPEN_WORLD_ROAD_CUT_COLLIDERS','OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS','OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS','OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS','OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS','OPEN_WORLD_SCENIC_STOP_COLLIDERS','OPEN_WORLD_TRAFFIC_COLLIDERS','OPEN_WORLD_NIGHT_MARKER_COLLIDERS','OPEN_WORLD_STREAM_ROCK_COLLIDERS','OPEN_WORLD_STREAM_BANK_COLLIDERS','OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS','OPEN_WORLD_SCENERY_COLLIDERS']){
+ for(const name of ['OPEN_WORLD_MOUNTAIN_CLIFF_COLLIDERS','OPEN_WORLD_ARCHITECTURE_COLLIDERS','OPEN_WORLD_BARRIER_COLLIDERS','OPEN_WORLD_BRIDGE_COLLIDERS','OPEN_WORLD_ROADSIDE_COLLIDERS','OPEN_WORLD_RETAINING_WALL_COLLIDERS','OPEN_WORLD_ROAD_CUT_COLLIDERS','OPEN_WORLD_DRAINAGE_HEADWALL_COLLIDERS','OPEN_WORLD_ROAD_REFLECTOR_COLLIDERS','OPEN_WORLD_ROAD_DELINEATOR_COLLIDERS','OPEN_WORLD_ROADSIDE_LAMP_COLLIDERS','OPEN_WORLD_SCENIC_STOP_COLLIDERS','OPEN_WORLD_NIGHT_MARKER_COLLIDERS','OPEN_WORLD_STREAM_ROCK_COLLIDERS','OPEN_WORLD_STREAM_BANK_COLLIDERS','OPEN_WORLD_DISCOVERY_LANDMARK_COLLIDERS','OPEN_WORLD_SCENERY_COLLIDERS']){
   assert.doesNotMatch(main,new RegExp('\\b(?:let|var)\\s+'+name+'\\s*='));
   assert.match(main,new RegExp("getOpenWorldCollisionRegistries\\(\\)\\."+name));
  }
