@@ -16,9 +16,10 @@ test('creates deterministic machinery yards only for farmsteads',()=>{
 test('keeps yard beside building and inherits its orientation',()=>{
  const [first,rotated]=createOpenWorldFarmMachineryYardPlan(buildings).yards;
  assert.ok(first.x>buildings[0].x);
- assert.equal(first.z,buildings[0].z);
+ assert.ok(first.z-buildings[0].z>=16);
  assert.equal(first.yaw,buildings[0].yaw);
  assert.equal(rotated.yaw,buildings[2].yaw);
+ assert.ok(Math.hypot(first.x-buildings[0].x,first.z-buildings[0].z)>20);
  assert.ok(rotated.z<buildings[2].z);
 });
 test('enforces yard and bay bounds',()=>{
@@ -36,4 +37,12 @@ test('runtime integrates terrain-sampled machinery yard details',async()=>{
  assert.match(main,/createOpenWorldFarmMachineryYardPlan/);
  assert.match(main,/farmMachineryYardReport/);
  assert.match(main,/farmMachineryBayMarking/);
+});
+
+test('moves machinery hardstands clear of the same-side greenhouse and livestock footprint bands',()=>{
+ const first=createOpenWorldFarmMachineryYardPlan(buildings).yards[0];
+ // The along-axis offset separates the yard's 6 m half-depth from the greenhouse's 6.25 m half-depth.
+ assert.ok(Math.abs(first.z-buildings[0].z)>6+6.25);
+ // It also clears the livestock pen's along-axis offset and half-depth.
+ assert.ok(Math.abs(first.z-(buildings[0].z-7.56))>6+6);
 });
