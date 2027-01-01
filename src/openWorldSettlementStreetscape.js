@@ -10,7 +10,7 @@ const intersection=(a,b,c,d)=>{
 };
 export function createOpenWorldSettlementStreetscape(paths,{sidewalkWidth=1.7,sidewalkHeight=.14,edgeGap=.08,maxSegmentLength=12,curbWidth=.16,curbHeight=.18,curbInset=0,maxSidewalks=2400,maxCurbs=2400,maxCrosswalks=160}={}){
  if(!Array.isArray(paths)||![sidewalkWidth,sidewalkHeight,edgeGap,maxSegmentLength,curbWidth,curbHeight,curbInset].every(finite)||sidewalkWidth<1||sidewalkWidth>3||sidewalkHeight<=0||sidewalkHeight>.35||edgeGap<0||maxSegmentLength<4||maxSegmentLength>24||curbWidth<=0||curbWidth>=sidewalkWidth*.5||curbHeight<=0||curbHeight>.3||curbInset<0||curbInset>curbWidth*.5||!Number.isInteger(maxSidewalks)||maxSidewalks<0||maxSidewalks>4800||!Number.isInteger(maxCurbs)||maxCurbs<0||maxCurbs>4800||!Number.isInteger(maxCrosswalks)||maxCrosswalks<0||maxCrosswalks>800)throw new RangeError('Settlement streetscape settings are invalid');
- const sidewalks=[],crosswalks=[],segments=[];
+ const sidewalks=[],crosswalks=[],tactilePavings=[],segments=[];
  for(const path of paths){
   if(!path||!Array.isArray(path.points)||path.points.length<2||!finite(path.width)||path.width<5||!path.settlementId)continue;
   for(let i=1;i<path.points.length;i++){
@@ -39,12 +39,23 @@ export function createOpenWorldSettlementStreetscape(paths,{sidewalkWidth=1.7,si
    const x=hit.x+Math.sin(primary.yaw)*along,z=hit.z+Math.cos(primary.yaw)*along;
    crosswalks.push(Object.freeze({x,z,yaw:primary.yaw,width:primary.path.width*.78,length:.3,height:.035,settlementId:primary.path.settlementId}));
   }
+  // Tactile warning pads sit just inside each curb at both ends of the marked crossing.
+  // Their positions use the same local street frame as the paired sidewalks and curb modules.
+  const tactileOffset=primary.path.width*.5+edgeGap+.36;
+  for(const side of [-1,1]){
+   tactilePavings.push(Object.freeze({
+    x:hit.x+Math.cos(primary.yaw)*tactileOffset*side,
+    z:hit.z-Math.sin(primary.yaw)*tactileOffset*side,
+    yaw:primary.yaw,width:.72,length:1.0,height:.025,side,
+    settlementId:primary.path.settlementId
+   }));
+  }
  }
- const boundedSidewalks=sidewalks.slice(0,maxSidewalks),boundedCrosswalks=crosswalks.slice(0,maxCrosswalks),curbs=boundedSidewalks.map(sidewalk=>{const offset=sidewalkWidth*.5-curbWidth*.5-curbInset;return Object.freeze({x:sidewalk.x+Math.cos(sidewalk.yaw)*offset*sidewalk.side,z:sidewalk.z-Math.sin(sidewalk.yaw)*offset*sidewalk.side,yaw:sidewalk.yaw,width:curbWidth,length:sidewalk.length,height:curbHeight,side:sidewalk.side,settlementId:sidewalk.settlementId,kind:sidewalk.kind,sourceSegmentIndex:sidewalk.sourceSegmentIndex,pieceIndex:sidewalk.pieceIndex});}),boundedCurbs=curbs.slice(0,maxCurbs);
+ const boundedSidewalks=sidewalks.slice(0,maxSidewalks),boundedCrosswalks=crosswalks.slice(0,maxCrosswalks),boundedTactilePavings=tactilePavings.slice(0,maxCrosswalks*2),curbs=boundedSidewalks.map(sidewalk=>{const offset=sidewalkWidth*.5-curbWidth*.5-curbInset;return Object.freeze({x:sidewalk.x+Math.cos(sidewalk.yaw)*offset*sidewalk.side,z:sidewalk.z-Math.sin(sidewalk.yaw)*offset*sidewalk.side,yaw:sidewalk.yaw,width:curbWidth,length:sidewalk.length,height:curbHeight,side:sidewalk.side,settlementId:sidewalk.settlementId,kind:sidewalk.kind,sourceSegmentIndex:sidewalk.sourceSegmentIndex,pieceIndex:sidewalk.pieceIndex});}),boundedCurbs=curbs.slice(0,maxCurbs);
  return Object.freeze({
-  sidewalks:Object.freeze(boundedSidewalks),curbs:Object.freeze(boundedCurbs),crosswalks:Object.freeze(boundedCrosswalks),
+  sidewalks:Object.freeze(boundedSidewalks),curbs:Object.freeze(boundedCurbs),crosswalks:Object.freeze(boundedCrosswalks),tactilePavings:Object.freeze(boundedTactilePavings),
   sidewalkCount:boundedSidewalks.length,curbCount:boundedCurbs.length,crosswalkStripeCount:boundedCrosswalks.length,
-  intersectionCount:seen.size,sourceSegmentCount:segments.length,
-  sidewalkTruncated:boundedSidewalks.length<sidewalks.length,curbTruncated:boundedCurbs.length<curbs.length,crosswalkTruncated:boundedCrosswalks.length<crosswalks.length
+  intersectionCount:seen.size,tactilePavingCount:boundedTactilePavings.length,sourceSegmentCount:segments.length,
+  sidewalkTruncated:boundedSidewalks.length<sidewalks.length,curbTruncated:boundedCurbs.length<curbs.length,crosswalkTruncated:boundedCrosswalks.length<crosswalks.length,tactilePavingTruncated:boundedTactilePavings.length<tactilePavings.length
  });
 }

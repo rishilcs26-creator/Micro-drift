@@ -1,3 +1,10 @@
+## Build 385: tactile pedestrian crossing surfaces
+
+- Adds paired tactile warning pads at both curbside ends of every generated outer-settlement zebra crossing. Each pad sits just inside the existing curb line, inherits the main-street orientation, and uses terrain-sampled elevation.
+- Each pad has a shared buff concrete plate and a 3-by-4 raised-stud pattern. At the 160-crossing cap, the renderer remains bounded to two instanced meshes for up to 320 pads and 3,840 studs.
+- Adds deterministic planner, pairing, dimension, cap/truncation and renderer integration tests. Updates the settlement streetscape runtime report.
+- Visual-only pedestrian accessibility detail: no collision, traffic control, pedestrian actors, road geometry or vehicle-physics changes. Target-PC close-range visual inspection, z-fighting review and GPU profiling remain outstanding.
+
 ## Build 384: instanced settlement drainage grates
 
 - Replaces per-grate scene meshes with two bounded instanced batches: one plate batch and one five-rib batch. At the planner's 120-grate cap, this reduces up to 720 individual grate/rib meshes to two meshes/draw calls, subject to material passes and renderer state.
