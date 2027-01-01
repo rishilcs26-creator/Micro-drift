@@ -36,6 +36,8 @@ test('QA fleet records off-road, collision, spatial coverage and non-finite tele
  assert.equal(map.collisions,1);
  assert.equal(map.offRoadSteps,1);
  assert.equal(map.coveredCells,2);
+ assert.equal(map.offRoadCoverageCells,1);
+ assert.equal(map.routeCoverageCells,1);
  assert.equal(map.nonFinite,1);
 });
 
@@ -286,4 +288,18 @@ test('wheel-contact surfaces and collision provenance are normalized, bounded, a
  const overCollisionCap={...checkpoint,agents:checkpoint.agents.map((saved,index)=>index? saved:{...saved,coverage:[...saved.coverage,'collision-source:extra-0','collision-source:extra-1','collision-source:extra-2','collision-source:extra-3','collision-source:extra-4','collision-source:extra-5','collision-source:extra-6','collision-source:extra-7','collision-source:extra-8','collision-source:extra-9','collision-source:extra-10','collision-source:extra-11','collision-source:extra-12','collision-source:extra-13','collision-source:extra-14','collision-source:extra-15']})};
  assert.throws(()=>createWorldDriveQaFleet({mapIds:['contact-audit'],agentsPerMap:2,stepAgent:()=>({}),checkpointData:overWheelCap}),/checkpoint/);
  assert.throws(()=>createWorldDriveQaFleet({mapIds:['contact-audit'],agentsPerMap:2,stepAgent:()=>({}),checkpointData:overCollisionCap}),/checkpoint/);
+});
+
+test('QA fleet separately tracks off-road spatial coverage and restores it from checkpoints',()=>{
+ const options={mapIds:['ridge'],agentsPerMap:2,maxStepsPerTick:2,cellSize:10,stepAgent:({agentIndex})=>({x:agentIndex*35,z:0,finite:true,offRoad:true})};
+ const fleet=createWorldDriveQaFleet(options);fleet.step();
+ const map=fleet.snapshot().maps[0];
+ assert.equal(map.offRoadSteps,2);
+ assert.equal(map.offRoadCoverageCells,2);
+ assert.equal(map.routeCoverageCells,0,'off-road survey cells are not misreported as route coverage');
+ const telemetry=fleet.agentTelemetry();
+ assert.equal(telemetry.reduce((sum,agent)=>sum+agent.offRoadCoverageCells,0),2);
+ const restored=createWorldDriveQaFleet({...options,checkpointData:fleet.checkpoint()});
+ assert.deepEqual(restored.snapshot(),fleet.snapshot());
+ assert.equal(restored.agentTelemetry().reduce((sum,agent)=>sum+agent.offRoadCoverageCells,0),2);
 });
