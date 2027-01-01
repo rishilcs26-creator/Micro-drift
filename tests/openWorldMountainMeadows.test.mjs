@@ -17,3 +17,16 @@ test('meadow grass and flowers stay outside mapped road envelopes',()=>{
  for(const item of [...p.grass,...p.flowers])assert.ok(distanceToRoadEnvelope(item.x,item.z,road)>=6);
 });
 test('rejects malformed meadow road descriptors',()=>assert.throws(()=>createMountainMeadowPlan({...args,roads:[{x:0,z:0}]}),RangeError));
+
+
+test('meadow plants carry finite unit terrain normals aligned against the sampled heightfield',()=>{
+ const p=createMountainMeadowPlan({...args,seed:27});assert.ok(p.grass.length>0&&p.flowers.length>0);
+ for(const plant of [...p.grass,...p.flowers]){const n=Math.hypot(plant.normalX,plant.normalY,plant.normalZ);assert.ok([plant.normalX,plant.normalY,plant.normalZ].every(Number.isFinite));assert.ok(Math.abs(n-1)<1e-9);assert.ok(plant.normalY>0);}
+});
+
+test('terrain normals respond to the direction of a planar meadow slope',()=>{
+ const slopeTerrain=Array.from({length:(radialSegments+1)*(angularSegments+1)},(_,i)=>{const ri=Math.floor(i/(angularSegments+1)),ai=i%(angularSegments+1),r=innerRadius+(outerRadius-innerRadius)*ri/radialSegments,a=ai/angularSegments*Math.PI*2,x=Math.cos(a)*r,z=Math.sin(a)*r;return[x,70+.08*x-.035*z,z];}).flat();
+ const p=createMountainMeadowPlan({...args,terrain:slopeTerrain,seed:42,minSlope:0,maxSlope:15});assert.ok(p.grass.length>0);
+ const mean=p.grass.reduce((sum,v)=>({x:sum.x+v.normalX/p.grass.length,z:sum.z+v.normalZ/p.grass.length}),{x:0,z:0});
+ assert.ok(mean.x<-.04,'normal leans uphill against positive X grade');assert.ok(mean.z>.015,'normal leans uphill against negative Z grade');
+});
