@@ -2,7 +2,7 @@
 // Route labels are visual wayfinding only; no timetable or live transit service is simulated.
 const finite=Number.isFinite;
 export function createSettlementTransitInformationPlan(shelters,{maxSigns=32,width=.62,height=.78,frontOffset=.075}={}){
- if(!Array.isArray(shelters)||!Number.isInteger(maxSigns)||maxSigns<0||maxSigns>96||![width,height,frontOffset].every(finite)||width<.45||width>1||height<.6||height>1.2||frontOffset<.02||frontOffset>.2)throw new RangeError('Transit information sign settings are invalid');
+ if(!Array.isArray(shelters)||!Number.isInteger(maxSigns)||maxSigns<0||maxSigns>32||![width,height,frontOffset].every(finite)||width<.45||width>1||height<.6||height>1.2||frontOffset<.02||frontOffset>.2)throw new RangeError('Transit information sign settings are invalid');
  const signs=[];
  for(let i=0;i<shelters.length&&signs.length<maxSigns;i++){
   const shelter=shelters[i];
