@@ -15,7 +15,7 @@ test('creates deterministic paddocks for eligible farmsteads only',()=>{
 test('builds bounded rail courses, posts, a clear gate and trough',()=>{
  const [a,b]=createOpenWorldLivestockPenPlan(buildings).pens;
  assert.equal(a.railLevels.length,2);assert.ok(a.posts.length>=12);
- assert.ok(a.gateWidth>=3);assert.equal(a.trough.width,2.4);
+ assert.ok(a.gateWidth>=3);assert.equal(a.trough.width,2.4);\n assert.ok(a.rails.filter(r=>r.aSide===a.depth*.5&&r.bSide===a.depth*.5).every(r=>Math.max(Math.abs(r.aAlong),Math.abs(r.bAlong))>=a.gateWidth*.5));
  assert.ok(b.yaw>1.5);
 });
 test('enforces count and dimensional bounds',()=>{
