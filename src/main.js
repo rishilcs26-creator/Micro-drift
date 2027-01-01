@@ -148,6 +148,7 @@ import { getOpenWorldCanopyProxyGeometryProfile, getOpenWorldTrunkProxyGeometryP
 import { installOpenWorldVegetationLodFade, bindOpenWorldVegetationLodFade } from './openWorldVegetationLodFade.js?v=build-295-dithered-vegetation-lod-transitions-1';
 import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=build-269-grounded-architecture-1';
 import { createOpenWorldPropertyFencePlan } from './openWorldPropertyFences.js?v=build-358-property-fences-gates-2';
+import { createOpenWorldPropertyDrivewayPlan } from './openWorldPropertyDriveways.js?v=build-359-property-driveways-1';
 import { createOpenWorldSettlementStreetscape } from './openWorldSettlementStreetscape.js?v=build-350-pedestrian-network-1';
 import { createOpenWorldSettlementLightingPlan } from './openWorldSettlementLighting.js?v=build-353-settlement-lighting-1';
 import { createOpenWorldSettlementFurniturePlan } from './openWorldSettlementFurniture.js?v=build-354-settlement-furniture-1';
@@ -2194,7 +2195,7 @@ function buildWorld() {
 
     // Full-scale destination buildings replace the former tiny plaza-style scenery.
     // Each building is planned clear of every drivable road and rendered through
-    // the shared static-box batcher to keep draw calls bounded on mobile GPUs.
+    // the shared static-box batcher to keep draw calls bounded on high-end PC hardware.
     const architecturePlan=createOpenWorldArchitecturePlan({
       roads:trackData.roads,districts:openWorldLayout.districts,destinationId:map.id,
       seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+41
@@ -2251,6 +2252,19 @@ function buildWorld() {
     getOpenWorldRuntimeState().propertyFenceReport={
       lotCount:propertyFencePlan.lotCount,postCount:propertyFencePlan.postCount,
       railCount:propertyFencePlan.railCount,truncated:propertyFencePlan.truncated
+    };
+
+    // Short private drives bridge property entrances to the nearest suitable road edge.
+    const propertyDrivewayPlan=createOpenWorldPropertyDrivewayPlan(architecturePlan.buildings,trackData.roads,{maxDriveways:140});
+    const propertyDrivewayMaterial=mat(0x686965,.96,0);
+    for(const driveway of propertyDrivewayPlan.driveways)for(const segment of driveway.segments){
+      const ground=sampleOpenWorldGroundHeight(segment.x,segment.z),gy=Number.isFinite(ground)?ground:0;
+      addBox(scene,segment.width,.11,segment.length+.08,propertyDrivewayMaterial,
+        segment.x,gy+.055,segment.z,0,segment.yaw,0);
+    }
+    getOpenWorldRuntimeState().propertyDrivewayReport={
+      drivewayCount:propertyDrivewayPlan.drivewayCount,segmentCount:propertyDrivewayPlan.segmentCount,
+      truncated:propertyDrivewayPlan.truncated
     };
 
     // Settlement pavements and zebra crossings extend the eight outer street fabrics.

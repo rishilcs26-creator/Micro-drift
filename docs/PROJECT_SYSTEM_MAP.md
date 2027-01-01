@@ -1,3 +1,9 @@
+## Build 359: property driveways and road-edge access
+
+- Adds deterministic short private driveways for residential, farmstead, garage and workshop buildings, connecting front entrances to the nearest eligible road edge within a bounded distance.
+- Driveways are split into short terrain-sampled pavement segments and rendered through the existing static box batching path. A hard cap limits generated access routes; runtime diagnostics expose route and segment counts.
+- Regression tests cover deterministic planning, eligible building types, connection range, malformed road data, configuration bounds and runtime integration. No road graph, vehicle collision or handling behaviour is changed. Target-PC visual review and profiling remain pending.
+
 ## Build 358: residential property fences and entrance gates
 
 - Adds deterministic perimeter fencing for residential and farmstead buildings, with two horizontal rail courses, intermediate posts at bounded spans, corner posts and a vehicle-width entrance opening.
