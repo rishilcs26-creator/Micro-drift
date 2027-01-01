@@ -11,6 +11,8 @@ test('subdivides long settlement pavements into short paired terrain-sampling mo
  const plan=createOpenWorldSettlementStreetscape(paths);
  assert.ok(plan.sidewalkCount>8);
  assert.equal(plan.sidewalkCount,plan.sidewalks.length);
+ assert.equal(plan.curbCount,plan.curbs.length);
+ assert.equal(plan.curbCount,plan.sidewalkCount);
  const main=plan.sidewalks.filter(x=>x.kind==='settlement-main-street'&&x.settlementId==='village-1');
  assert.equal(main.length,32);
  const sides=[-1,1].map(side=>main.filter(x=>x.side===side));
@@ -19,6 +21,7 @@ test('subdivides long settlement pavements into short paired terrain-sampling mo
  assert.ok(sideMeans[0]*sideMeans[1]<0);
  assert.ok(main.every(x=>Math.abs(x.width-1.7)<1e-9&&x.length<=12.2&&x.pieceCount===16));
  assert.ok(plan.sidewalks.every(x=>x.pieceIndex>=0&&x.pieceIndex<x.pieceCount));
+ assert.ok(plan.curbs.every((curb,i)=>{const pavement=plan.sidewalks[i],offset=(curb.x-pavement.x)*Math.cos(pavement.yaw)+(curb.z-pavement.z)*-Math.sin(pavement.yaw);return curb.side===pavement.side&&Math.abs(offset-pavement.side*.77)<1e-8&&curb.length===pavement.length&&curb.height===.18;}));
 });
 test('creates deterministic zebra crossings only at connected settlement intersections',()=>{
  const a=createOpenWorldSettlementStreetscape(paths),b=createOpenWorldSettlementStreetscape(paths);
@@ -31,8 +34,10 @@ test('rejects invalid dimensions and caps generated static geometry',()=>{
  assert.throws(()=>createOpenWorldSettlementStreetscape(paths,{sidewalkWidth:0}),RangeError);
  assert.throws(()=>createOpenWorldSettlementStreetscape(paths,{maxSegmentLength:3}),RangeError);
  const capped=createOpenWorldSettlementStreetscape(paths,{maxSidewalks:2,maxCrosswalks:3});
- assert.equal(capped.sidewalks.length,2);assert.equal(capped.crosswalks.length,3);
+ assert.equal(capped.sidewalks.length,2);assert.equal(capped.curbs.length,2);assert.equal(capped.crosswalks.length,3);
  assert.equal(capped.sidewalkTruncated,true);assert.equal(capped.crosswalkTruncated,true);
+ const curbCapped=createOpenWorldSettlementStreetscape(paths,{maxCurbs:1});assert.equal(curbCapped.curbs.length,1);assert.equal(curbCapped.curbTruncated,true);
+ assert.throws(()=>createOpenWorldSettlementStreetscape(paths,{curbWidth:1}),RangeError);
 });
 test('ignores malformed and short path segments without emitting non-finite geometry',()=>{
  const plan=createOpenWorldSettlementStreetscape([{settlementId:'x',width:8,kind:'x',points:[[0,0],[1,1],[NaN,2]]}]);

@@ -2232,6 +2232,12 @@ function buildWorld() {
       addBox(scene,pavement.width,pavement.height,pavement.length,settlementPavementMaterial,
         pavement.x,(Number.isFinite(ground)?ground:0)+pavement.height*.5,pavement.z,0,pavement.yaw,0);
     }
+    const settlementCurbMaterial=mat(0xaaa79e,.88,0);
+    for(const curb of settlementStreetscape.curbs){
+      const ground=sampleOpenWorldGroundHeight(curb.x,curb.z);
+      addBox(scene,curb.width,curb.height,curb.length,settlementCurbMaterial,
+        curb.x,(Number.isFinite(ground)?ground:0)+curb.height*.5,curb.z,0,curb.yaw,0);
+    }
     for(const stripe of settlementStreetscape.crosswalks){
       const ground=sampleOpenWorldGroundHeight(stripe.x,stripe.z);
       addBox(scene,stripe.width,stripe.height,stripe.length,settlementCrosswalkMaterial,
@@ -2239,6 +2245,7 @@ function buildWorld() {
     }
     getOpenWorldRuntimeState().settlementStreetscapeReport={
       sidewalkCount:settlementStreetscape.sidewalkCount,
+      curbCount:settlementStreetscape.curbCount,
       crosswalkStripeCount:settlementStreetscape.crosswalkStripeCount,
       intersectionCount:settlementStreetscape.intersectionCount
     };
