@@ -2795,3 +2795,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Destination roadside shrubs now inherit the normalized local terrain normal from their source grass tuft, retaining the normal through deterministic offset, palette and spacing selection. Legacy grass records without normals receive a finite upright fallback.
 - The streamed Three.js shrub instances align their local up axis to the sampled ground normal before deterministic yaw and receive a small normal-direction seating offset. Existing shrub counts, palettes, wind response, spacing, road/district-safe source grass and spatial visibility batching are preserved.
 - Regression covers normalized slope inheritance, directional alignment and the legacy upright fallback. Target-PC visual inspection and vegetation-density/GPU profiling remain required.
+
+
+## Build 329: terrain-aligned forest understory ferns
+
+- Canopy-aware fern candidates now retain a normalized world-space surface normal from the same central-difference terrain samples used for slope rejection. Flat or unavailable terrain callbacks keep the upright fallback; invalid samples and over-limit slopes remain rejected.
+- The streamed fern-frond instancing path aligns each cluster's local up axis to its sampled terrain normal before applying deterministic radial frond yaw and the existing subtle frond lean. A small normal-direction seating offset keeps cluster origins grounded on cross-slopes.
+- Existing canopy/grove density, road and district clearances, spacing, wind response, instanced 500m cells and visibility distances are preserved. Regression covers normalized directional normals on planar grades and upright flat/fallback behaviour. Target-PC visual inspection and vegetation-density/GPU profiling remain required.
