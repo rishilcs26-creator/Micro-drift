@@ -12,7 +12,7 @@ test('plans deterministic canopies over valid loading docks only',()=>{
  assert.deepEqual(a,createOpenWorldLoadingCanopyPlan(docks));
  assert.equal(a.canopyCount,2);
  assert.equal(a.canopies[0].width,14.2);
- assert.equal(a.canopies[0].frontOffset,14.4);
+ assert.ok(Math.abs(a.canopies[0].frontOffset-14.4)<1e-9);
 });
 test('keeps canopy roofs above vehicle clearance and posts inside roof corners',()=>{
  const [a,b]=createOpenWorldLoadingCanopyPlan(docks).canopies;
