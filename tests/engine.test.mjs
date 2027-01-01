@@ -1475,3 +1475,30 @@ test('global driving shortcuts ignore editable settings and tuning fields',async
 test('pause requests are idempotent after the driving session has already paused',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/function togglePause\(trigger=\{source:'unknown'\}\)\{if\(!state\.started\)return;lastPauseAction=\{/);assert.match(source,/pauseAction:lastPauseAction,renderDiagnostics:snap\.renderDiagnostics\|\|null/);assert.match(source,/source:'pause-button'/);assert.match(source,/source:'escape-key'/);});
 
 test('runtime repair snapshot exposes WebGL context and canvas diagnostics',async()=>{const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(source,/webglContextLost:!!renderer\?\.getContext\?\.\(\)\?\.isContextLost\?\.\(\)/);assert.match(source,/canvasClientWidth:canvas\?\.clientWidth/);});
+
+test('overlapping corner colliders separate in bounded passes without injecting a spin',()=>{
+ const car=new MacroDriftEngine();
+ car.reset({x:-.35,z:-.35,yaw:0});
+ const colliders={segments:[
+  {x1:0,z1:-2,x2:0,z2:2,radius:.12},
+  {x1:-2,z1:0,x2:2,z2:0,radius:.12}
+ ],circles:[]};
+ let state;
+ for(let i=0;i<18;i++)state=car.step(1/60,{throttle:0,steer:0},{colliders});
+ assert.ok(Math.abs(state.yaw)<.08,'static collision response must not add an arbitrary yaw impulse');
+ assert.ok(Math.hypot(state.vx,state.vz)<.5,'head-on corner contacts must dissipate incoming velocity');
+ assert.ok(Number.isFinite(state.x)&&Number.isFinite(state.z));
+});
+
+test('collision response leaves steering authority to tyre dynamics after contact',()=>{
+ const car=new MacroDriftEngine();
+ car.reset({x:-.9,z:-2,yaw:0});
+ const wall={x1:0,z1:-20,x2:0,z2:20,radius:.12};
+ for(let i=0;i<120;i++)car.step(1/60,{throttle:1,steer:0},{colliders:{segments:[wall],circles:[]}});
+ const afterImpact=car.snapshot();
+ assert.ok(afterImpact.collisionCount>0,'wall contact should be registered');
+ const yawAtContact=afterImpact.yaw;
+ let state;
+ for(let i=0;i<60;i++)state=car.step(1/60,{throttle:0,steer:.65},{colliders:{segments:[],circles:[]}});
+ assert.ok(state.yaw<yawAtContact-.05,'driver steering should remain the source of post-contact yaw');
+});
