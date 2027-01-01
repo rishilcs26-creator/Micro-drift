@@ -160,6 +160,7 @@ import { createOpenWorldLandmarkMonumentPlan } from './openWorldLandmarkMonument
 import { createOpenWorldCommercialStorefrontPlan } from './openWorldCommercialStorefronts.js?v=build-363-commercial-storefront-facades-1';
 import { createOpenWorldMarketAwningPlan } from './openWorldMarketAwnings.js?v=build-364-market-window-awnings-1';
 import { createOpenWorldServiceBayApronPlan } from './openWorldServiceBayAprons.js?v=build-365-workshop-service-aprons-1';
+import { createOpenWorldRoofPlantPlan } from './openWorldRoofPlant.js?v=build-367-industrial-roof-plant-2';
 import { createOpenWorldLoadingDockPlan } from './openWorldLoadingDocks.js?v=build-366-warehouse-loading-docks-2';
 import { createOpenWorldLandmarkSeatingPlan } from './openWorldLandmarkSeating.js?v=build-362-landmark-public-seating-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
@@ -2220,6 +2221,7 @@ function buildWorld() {
     const storefrontSign=mat(0x293238,.62,.18),storefrontPier=mat(0x777168,.82,.08);
     const awningFabricA=mat(0x9b5742,.78,.02),awningFabricB=mat(0xe0c99a,.82,.01),awningSupport=mat(0x4c4941,.72,.22);
     const serviceApronConcrete=mat(0x777873,.92,.01),serviceApronMarking=mat(0xd2b77b,.8,.02),serviceApronBollard=mat(0xd0a33f,.68,.12);
+    const roofPlantHousing=mat(0x596166,.78,.16),roofPlantMetal=mat(0x303a40,.62,.32),roofPlantVent=mat(0x858b88,.72,.2);
     const loadingDockConcrete=mat(0x62676a,.9,.04),loadingDockBumper=mat(0x252a2c,.82,.06),loadingDockSafety=mat(0xe2b84e,.78,.02);
     for(const cell of architectureLodCells){
       const detailGroup=new THREE.Group(),proxyGroup=new THREE.Group();
@@ -2267,6 +2269,25 @@ function buildWorld() {
           const [markX,markZ]=point(side*dock.width*.43,dock.frontOffset+dock.depth*.5);
           addBox(detailGroup,.18,.035,dock.depth*.78,loadingDockSafety,markX,base+dock.platformHeight+.025,markZ,0,dock.yaw,0);
         }
+      }
+      const roofPlantPlan=createOpenWorldRoofPlantPlan(cell.buildings,{maxBuildings:32});
+      for(const plant of roofPlantPlan.plants){
+        const ground=sampleOpenWorldGroundHeight(plant.x,plant.z),base=Number.isFinite(ground)?ground:0;
+        const c=Math.cos(plant.yaw),s=Math.sin(plant.yaw);
+        const point=(along,side)=>[plant.x+along*s+side*c,plant.z+along*c-side*s];
+        for(const unit of plant.units){
+          const [ux,uz]=point(unit.along,unit.side);
+          addBox(detailGroup,unit.width,.22,unit.depth,roofPlantMetal,ux,base+plant.roofY+.11,uz,0,plant.yaw,0);
+          addBox(detailGroup,unit.width*.92,unit.height,unit.depth*.9,roofPlantHousing,
+            ux,base+plant.roofY+.22+unit.height*.5,uz,0,plant.yaw,0);
+          addBox(detailGroup,unit.width*.72,.12,unit.depth*.72,roofPlantVent,
+            ux,base+plant.roofY+.22+unit.height+.06,uz,0,plant.yaw,0);
+        }
+        const [ventX,ventZ]=point(plant.exhaust.along,plant.exhaust.side);
+        addBox(detailGroup,plant.exhaust.width,plant.exhaust.height,plant.exhaust.depth,roofPlantMetal,
+          ventX,base+plant.roofY+plant.exhaust.height*.5,ventZ,0,plant.yaw,0);
+        addBox(detailGroup,plant.exhaust.width*1.5,.12,plant.exhaust.depth*1.5,roofPlantVent,
+          ventX,base+plant.roofY+plant.exhaust.height,ventZ,0,plant.yaw,0);
       }
       const serviceApronPlan=createOpenWorldServiceBayApronPlan(cell.buildings,{maxAprons:48});
       for(const apron of serviceApronPlan.aprons){
