@@ -1,3 +1,13 @@
+## Build 321: per-wheel tyre load sensitivity
+
+- Replaces the assumption of constant friction coefficient under all vertical loads with a bounded empirical power law: \(\mu(F_z)=\mu_0(F_z/F_{z0})^{c-1}\). The nominal reference is one quarter of vehicle static weight; the default exponent is \(c=0.9\), while \(c=1\) exactly restores the previous linear Coulomb capacity.
+- Applies the same per-corner load-sensitivity factor to rear drive capacity, hydraulic brake capacity and the combined-slip friction-circle budget. This keeps traction, ABS/braking and lateral grip consistent under the transient suspension load transfer already in the engine.
+- Retains per-wheel surface, tyre condition, temperature, pressure, contact-patch, suspension-alignment and rear-only handbrake multipliers; load sensitivity scales those base coefficients rather than replacing them.
+- Factors are bounded to [0.5, 1.5] and zero normal load yields zero capacity. Engine snapshots expose all four load-sensitivity factors for diagnostics and tuning.
+- Tests cover the linear exponent compatibility case, loaded/lightly-loaded coefficient changes, total grip reduction under lateral load transfer, per-wheel grip modifiers, drive/brake capacity consistency, zero load, invalid inputs and engine telemetry.
+- Research basis: Milliken & Milliken, *Race Car Vehicle Dynamics*, §2.9 and the Chalmers *Principles of Tyre Force Generation*, §2.5, document diminishing tyre force per unit vertical load. Rajamani, *Vehicle Dynamics and Control*, 2nd ed., §13.10–13.11, treats tyre force capacity as a function of normal load and friction. The power-law form \(\mu=\mu_0(F_z/F_{z0})^{c-1}\) is also described in *Load-Sensitive Tire–Road Friction Modeling and Dynamic Stability Analysis of Multi-Axle Trucks*, *Applied Sciences* (2025), 15(22), 12269.
+- The exponent is a generic simulation tuning value, not a measured coefficient for the game's supplied tyres. Load sensitivity, suspension load transfer and tyre force relaxation still require target-PC calibration and vehicle-specific telemetry. No map content, original vehicle GLBs, wheel geometry or production QA fleet changes.
+
 ## Build 320: transient lateral tyre-force relaxation
 
 - Adds independent per-corner first-order lateral-force lag between the steady-state progressive tyre-force target and the force applied to the chassis. Each wheel retains its own previous lateral force and advances toward its current target using the exact exponential response (F_{y,n+1}=F_{y,n}+(F_{y,ss}-F_{y,n})(1-e^{-\Delta t/\tau})).
