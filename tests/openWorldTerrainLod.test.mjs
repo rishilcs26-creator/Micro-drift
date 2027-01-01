@@ -389,7 +389,7 @@ test('128-segment near-field chunks fit the production rebuild budget with norma
  const target=changed.find(chunk=>chunk.cx===7&&chunk.cz===4);
  assert.ok(target&&target.segments===128,'near-player chunk must promote to 128 segments');
  const bytes=changed.reduce((sum,chunk)=>sum+chunk.positions.byteLength*2+chunk.terrainCoarseNormal.byteLength+chunk.terrainCoarseHeight.byteLength+chunk.indices.byteLength,0);
- assert.ok(bytes<=budget,'position, normal and index buffers fit the configured budget');
+ assert.ok(bytes<=budget,'position, fine/coarse normal, morph-height and index buffers fit the configured budget');
  assert.equal(plan.getStats().lastUpdate.budgetBlocked,false);
  assert.equal(plan.getStats().maxChunkGeometryBytes,(129*129+4*129)*3*4*3+(129*129+4*129)*4+(128*128*6+4*128*6)*4);
 });
