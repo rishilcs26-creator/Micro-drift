@@ -1440,6 +1440,31 @@ function buildWorld() {
       fernGeometry.setAttribute('position',new THREE.Float32BufferAttribute(fernFrondData.positions,3));
       fernGeometry.computeVertexNormals();
       const fernMaterial=mat(0xffffff,.99,0);
+      // Ferns share the destination foliage wind field. The squared height
+      // weight anchors each frond at its base while gusts move the leaflet tips.
+      fernMaterial.onBeforeCompile=shader=>{
+        shader.uniforms.uFoliageTime={value:0};
+        shader.uniforms.uFoliageWind={value:new THREE.Vector2(0,0)};
+        shader.uniforms.uFoliageSway={value:0};
+        shader.uniforms.uFoliageTurbulence={value:0};
+        shader.vertexShader=shader.vertexShader.replace(
+          '#include <common>',
+          '#include <common>\\nuniform float uFoliageTime;\\nuniform vec2 uFoliageWind;\\nuniform float uFoliageSway;\\nuniform float uFoliageTurbulence;'
+        ).replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          float fernWave=sin(uFoliageTime*.82+instanceMatrix[3].x*.13+instanceMatrix[3].z*.11);
+          float fernFlutter=sin(uFoliageTime*2.7+instanceMatrix[3].x*.23+instanceMatrix[3].z*.19);
+          float fernHeight=clamp(position.y/.72,0.0,1.0);
+          float fernBend=(.075+fernWave*.028+fernFlutter*.018*uFoliageTurbulence)*uFoliageSway*fernHeight*fernHeight;
+          transformed.x+=uFoliageWind.x*fernBend+fernWave*.018*uFoliageSway*fernHeight*fernHeight;
+          transformed.z+=uFoliageWind.y*fernBend;
+          `
+        );
+        fernMaterial.userData.foliageWindShader=shader;
+      };
+      fernMaterial.customProgramCacheKey=()=>'macro-drift-forest-understory-wind-v1';
+      getWorldEnvironmentState('foliageWindMaterials')?.push(fernMaterial);
       const fernPalette=[0x49633c,0x61794a,0x7b8650];
       const fernTransform=new THREE.Object3D(),fernColor=new THREE.Color();
       const fernCells=partitionOpenWorldInstances(forestUnderstory.ferns,{cellSize:500});
