@@ -47,3 +47,24 @@ test('terrain sampler failures and non-finite heights fall back safely',()=>{
  assert.ok(plan.positions.every(Number.isFinite));
  assert.throws(()=>createOpenWorldRoadCuttingPlan(roads,{heightAt:null}),/invalid/);
 });
+
+import { sampleRoadCutBankProfile } from '../src/openWorldRoadCuttings.js';
+test('cut-bank mesh vertices use the shared bank profile and configured vertical datum',()=>{
+ const road=roads[0],seed=19,baseOffset=.37;
+ const plan=createOpenWorldRoadCuttingPlan([road],{segmentsPerRoad:4,seed,maxHeight:4.8,baseOffset,heightAt:()=>2});
+ for(let sideIndex=0;sideIndex<2;sideIndex++)for(let station=0;station<=4;station++){
+  const bank=plan.banks[sideIndex],t=station/4;
+  for(let band=0;band<3;band++){
+   const vertex=bank.vertexStart+station*3+band,offset=[7,18,27][band];
+   const expected=2+baseOffset+sampleRoadCutBankProfile({road,roadIndex:0,t,offset,seed,maxHeight:4.8}).height;
+   assert.ok(Math.abs(plan.positions[vertex*3+1]-expected)<1e-9);
+  }
+ }
+});
+test('cut-bank terrain diagnostics count invalid samples and use configured fallback',()=>{
+ const plan=createOpenWorldRoadCuttingPlan([roads[0]],{segmentsPerRoad:2,heightAt:()=>NaN,fallbackHeight:12});
+ assert.equal(plan.validSamples,0);
+ assert.equal(plan.invalidSamples,plan.vertexCount);
+ assert.ok(plan.positions.every(Number.isFinite));
+ assert.ok(plan.minHeight>11);
+});

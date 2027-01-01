@@ -1,3 +1,10 @@
+## Build 286: shared road-cut bank profile and seam alignment
+
+- Centralized the longitudinal taper, deterministic height wave and lateral bank profile in one pure sampler shared by the cut-bank and exposed-strata planners. The cut bank retains its inner toe, full-height crest and 72%-height outer edge; strata now query that same profile at their actual lateral offsets, with only the existing small deterministic seam relief layered above it.
+- Corrected the cut-bank planner to honor its configured vertical datum instead of a hard-coded local constant. Added valid/invalid terrain sample counts, finite fallback elevation and generated height bounds to cut-bank diagnostics.
+- Runtime cache keys advance for both dependent modules. The geology planner validates that its authored lateral band stays within the configured cut-bank profile.
+- Road routes, asphalt, shoulders, collision, drainage, and player wheel-contact physics are unchanged. Tests verify the shared profile at every generated cut-bank row and strata vertex, vertical datum handling, terrain fallback/diagnostics, deterministic seam relief and runtime wiring. Target-PC visual inspection and performance profiling remain required.
+
 ## Build 285: terrain-locked exposed road-cut geology
 
 - Layered rock seams now sample the active destination's authoritative terrain-height callback at every seam vertex, then apply the same vertical datum and bank-height profile as the adjacent cut-bank mesh.
