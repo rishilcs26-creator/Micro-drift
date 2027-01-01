@@ -1,3 +1,9 @@
+## Build 370: farmstead livestock paddocks
+
+- Adds a small fenced livestock paddock to eligible farmsteads, with two horizontal timber rail courses, regularly spaced posts, a vehicle-width gate opening and a metal water trough.
+- Paddocks inherit the farmstead orientation and are terrain-sampled before being rendered through shared static box materials. Decorative scenery only; no collision, road, traffic or vehicle handling changes.
+- Regression tests cover deterministic farmstead filtering, bounded rail/post generation, gate opening, trough dimensions, orientation, caps, malformed records and runtime integration. Target-PC visual inspection and frame-time profiling remain outstanding.
+
 ## Build 369: farmstead elevated water towers
 
 - Adds one elevated water tower to each eligible farmstead, with a cylindrical tank, conical cap, four steel support legs, a square platform and two levels of structural cross-bracing.
