@@ -58,3 +58,23 @@ test('invalid terrain samples use a finite fallback and are counted',()=>{
  assert.throws(()=>createRoadCutGeologyPlan(roads,{heightAt:null}),/invalid/);
  assert.throws(()=>createRoadCutGeologyPlan(roads,{baseOffset:Infinity}),/invalid/);
 });
+
+import { sampleRoadCutBankProfile } from '../src/openWorldRoadCuttings.js';
+test('rock strata use the exact shared bank surface profile plus bounded seam relief',()=>{
+ const road=roads[0],seed=7,baseOffset=-.115,seamRelief=.055,segmentsPerRoad=4;
+ const plan=createRoadCutGeologyPlan([road],{segmentsPerRoad,layers:2,seed,heightAt:()=>3,baseOffset,seamRelief});
+ for(const band of plan.bands)for(let station=0;station<=segmentsPerRoad;station++)for(let edge=0;edge<2;edge++){
+  const vertex=band.vertexStart+station*2+edge,t=station/segmentsPerRoad;
+  const layer=band.layer,centre=.14+(layer+.5)*(.72/2),bandWidth=Math.min(.62,(27-18)*.12);
+  const fraction=clampForTest(centre+(edge===0?-1:1)*bandWidth/(2*(27-18)),0,1);
+  const offset=18+(27-18)*fraction;
+  const profile=sampleRoadCutBankProfile({road,roadIndex:0,t,offset,seed,maxHeight:5.2});
+  const seam=seamRelief*Math.sin(t*road.length*.19+layer*1.7+seed);
+  assert.ok(Math.abs(plan.positions[vertex*3+1]-(3+baseOffset+profile.height+seam))<1e-9);
+ }
+});
+function clampForTest(value,min,max){return Math.max(min,Math.min(max,value));}
+test('bank profile configuration is validated against the actual cut-bank dimensions',()=>{
+ assert.throws(()=>createRoadCutGeologyPlan(roads,{bankCrestOffset:20,bankOuterOffset:19}),/invalid/);
+ assert.throws(()=>createRoadCutGeologyPlan(roads,{seamRelief:-1}),/invalid/);
+});
