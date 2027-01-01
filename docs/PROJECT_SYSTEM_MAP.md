@@ -1,3 +1,10 @@
+## Build 380: farmstead agricultural machinery yards
+
+- Adds a compact paved machinery hardstand beside eligible farmsteads, with three marked equipment bays, wheel stops and protective corner bollards.
+- Yard geometry inherits farmstead orientation, samples terrain elevation and reuses shared streamed static geometry/materials. Bounded to four yards per architecture cell.
+- Decorative scenery only; no machinery actors, collision, traffic, road graph or vehicle physics changes.
+- Regression tests cover deterministic farmstead filtering, bay/marking geometry, wheel stops, bollards, orientation, caps, malformed records and runtime integration. Target-PC visual inspection and frame-time profiling remain outstanding.
+
 ## Build 379: physically complete static material batch keys
 
 - Replaces the partial static-box material cache signature with a stable signature covering physical transmission, thickness, IOR, attenuation, clearcoat, sheen, iridescence, emissive state, alpha/depth/render state, normal scale and supported material texture maps.
