@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createOpenWorldLandscapePlan } from '../src/openWorldLandscape.js';
+import { createOpenWorldLandscapePlan, sampleOpenWorldGroveDensity } from '../src/openWorldLandscape.js';
 import { distanceToRoadEnvelope } from '../src/openWorldRoadSafety.js';
 
 const roads=[{x:0,z:0,length:220,width:9.2,yaw:0},{x:80,z:100,length:180,width:9.2,yaw:Math.PI/2}];
@@ -61,4 +61,34 @@ test('full-region forest candidates distribute across the map instead of cluster
  assert.ok(Math.max(...plan.trees.map(t=>Math.abs(t.z)))>3000);
  assert.ok(quadrants.every(n=>n>100),'forest placements must occupy all four regional quadrants: '+quadrants.join(','));
  for(let i=0;i<plan.trees.length;i++)for(let j=0;j<i;j++)assert.ok(Math.hypot(plan.trees[i].x-plan.trees[j].x,plan.trees[i].z-plan.trees[j].z)>=24-1e-8);
+});
+
+test('grove density field is deterministic, bounded and spatially coherent',()=>{
+ const sample=(x,z)=>sampleOpenWorldGroveDensity(x,z,{seed:73,scale:680,strength:.82});
+ const values=[];
+ for(let z=-1200;z<=1200;z+=120)for(let x=-1200;x<=1200;x+=120)values.push(sample(x,z));
+ assert.ok(values.every(value=>Number.isFinite(value)&&value>=.08&&value<=1));
+ assert.equal(sample(384,-912),sample(384,-912));
+ const mean=values.reduce((sum,value)=>sum+value,0)/values.length;
+ const variance=values.reduce((sum,value)=>sum+(value-mean)**2,0)/values.length;
+ assert.ok(mean>.35&&mean<.85);
+ assert.ok(variance>.008,'grove field must produce meaningful density variation');
+ assert.notEqual(sample(0,0),sample(900,900));
+});
+test('forest planner creates deterministic groves while preserving count and spacing bounds',()=>{
+ const options={roads:[],districts:[],seed:88,treeCount:900,extent:4300,groveScale:680,groveStrength:.82};
+ const a=createOpenWorldLandscapePlan(options),b=createOpenWorldLandscapePlan(options);
+ assert.deepEqual(a,b);
+ assert.equal(a.treeCount,900);
+ assert.ok(a.groveRejectedCount>0);
+ assert.ok(a.groveDensityMean>.35&&a.groveDensityMean<.85);
+ for(let i=0;i<a.trees.length;i++)for(let j=0;j<i;j++)assert.ok(Math.hypot(a.trees[i].x-a.trees[j].x,a.trees[i].z-a.trees[j].z)>=24-1e-8);
+});
+test('grove strength zero preserves uniform candidate acceptance and settings are validated',()=>{
+ const uniform=createOpenWorldLandscapePlan({roads:[],districts:[],seed:12,treeCount:80,extent:500,groveStrength:0});
+ assert.equal(uniform.groveRejectedCount,0);
+ assert.equal(uniform.groveDensityMean,1);
+ assert.throws(()=>sampleOpenWorldGroveDensity(0,0,{scale:100}),RangeError);
+ assert.throws(()=>createOpenWorldLandscapePlan({groveScale:100}),RangeError);
+ assert.throws(()=>createOpenWorldLandscapePlan({groveStrength:1.1}),RangeError);
 });

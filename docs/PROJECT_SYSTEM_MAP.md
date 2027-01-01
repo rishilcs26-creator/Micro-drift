@@ -1,3 +1,10 @@
+## Build 295: deterministic forest groves and natural clearings
+
+- Replaced the forest planner's spatially uniform candidate acceptance with a seeded, smooth multi-scale density field. Broad and secondary value-noise bands form connected tree groves, lower-density clearings and irregular transitions across the full regional landscape.
+- Grove scale and strength are validated, configurable planner inputs. Candidate rejection remains deterministic and occurs before the existing rank/spacing pass; the final tree count cap, 24-metre minimum spacing, terrain-height/slope sampling, road safety envelope, district clearances, species grouping, instanced batching and scenery collision registration remain intact.
+- Planner diagnostics expose grove rejection count, mean sampled candidate density, scale and strength. A zero-strength setting restores uniform candidate acceptance for controlled comparisons.
+- Regression covers repeatability, bounded density, spatial variation, grove rejection, count/spacing constraints and invalid settings. This changes actual forest placement, not the QA system. Target-PC visual review of grove scale and clearing composition, plus memory/GPU profiling, remain outstanding.
+
 ## Build 295: complementary dithered vegetation LOD transitions
 
 - Far-density tree proxies now fade in across the existing detail-distance band while full-detail instances fade out with the complementary screen-space dither pattern. Both representations use the same pixel-space noise threshold with inverted discard tests, avoiding a hard binary geometry swap.
