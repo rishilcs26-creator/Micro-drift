@@ -21,7 +21,7 @@ test('shared material receives one complementary dither shader patch and stable 
  const material={userData:{},needsUpdate:false,onBeforeCompile(shader){previousCompileCalls++;shader.uniforms.previous={value:1};},customProgramCacheKey(){return 'foliage-wind-v2';}};
  assert.equal(installOpenWorldVegetationLodFade(material),true);
  assert.equal(installOpenWorldVegetationLodFade(material),false);
- const shader={uniforms:{},fragmentShader:'void main(){\n#include <dithering_fragment>\n}'};
+ const shader={uniforms:{},fragmentShader:'#include <common>\nvoid main(){\n#include <dithering_fragment>\n}'};
  material.onBeforeCompile(shader,{});
  assert.equal(previousCompileCalls,1);
  assert.ok(shader.uniforms.previous);
