@@ -211,6 +211,7 @@ import { createOpenWorldRoadsideColliders } from './openWorldRoadsideCollision.j
 import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=mountain-road-ecology-clearance-1';
 import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mountain-road-meadow-clearance-1';
 import { createMountainStreamPlan, auditMountainStreamFlow } from './openWorldMountainStreams.js?v=mountain-road-stream-crossings-1';
+import { createMountainStreamCrossingPlan } from './openWorldMountainStreamCrossings.js?v=build-308-stone-arch-stream-crossings-1';
 import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=build-277-terrain-conforming-stream-banks-1';
 import { createMountainRiparianPlan } from './openWorldMountainRiparian.js?v=build-281-riparian-streamside-ecology-1';
 import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?v=build-276-terrain-conforming-banks-1';
@@ -1974,6 +1975,19 @@ function buildWorld() {
     getWorldEnvironmentState('mountainStreamFlowMaterials')?.push({uniforms:streamFlowUniforms,speed:streamFlow.speed});
     const mountainStreams=new THREE.Mesh(streamGeometry,streamMaterial);
     mountainStreams.name='open-world-mountain-valley-streams';mountainStreams.castShadow=false;mountainStreams.receiveShadow=false;scene.add(mountainStreams);
+    // Stone arch culverts preserve a visible, physically clear water passage where
+    // mountain streams intersect the regional road network. Reject crossings whose
+    // water surface cannot fit beneath the road deck instead of forcing bad geometry.
+    const streamCrossings=createMountainStreamCrossingPlan({paths:streamPlan.paths,roads:trackData.roads,maxCrossings:12,bankWidth:1.8,wallThickness:.72,innerRise:2.15,roadMargin:1.6,waterLift:.32,roadElevation:0,crownClearance:.22,waterClearance:.5,segments:16,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+1308});
+    getOpenWorldRuntimeState().mountainStreamCrossingReport={crossingCount:streamCrossings.crossingCount,rejectedClearanceCount:streamCrossings.rejectedClearanceCount,candidateCount:streamCrossings.candidateCount};
+    if(streamCrossings.indices.length){
+      const crossingGeometry=new THREE.BufferGeometry();
+      crossingGeometry.setAttribute('position',new THREE.Float32BufferAttribute(streamCrossings.positions,3));
+      crossingGeometry.setIndex(streamCrossings.indices);crossingGeometry.computeVertexNormals();crossingGeometry.computeBoundingSphere();
+      const crossingMaterial=mat(waterMaterialProfile.bankColor,.97,0);crossingMaterial.side=THREE.DoubleSide;
+      const crossingMesh=new THREE.Mesh(crossingGeometry,crossingMaterial);
+      crossingMesh.name='open-world-mountain-stream-stone-arch-culvert-crossings';crossingMesh.castShadow=true;crossingMesh.receiveShadow=true;scene.add(crossingMesh);
+    }
     // Rounded stones, shallow banks and occasional cascade sheets finish the stream edges.
     // All stream details are batched into one bank mesh, one stone instance set and one cascade mesh.
     const streamDetail=createMountainStreamDetailPlan({paths:streamPlan.paths,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+5513,bankWidth:1.8,rockCount:64,fallThreshold:4.5,maxFalls:12,terrainHeightAt:(x,z)=>typeof getOpenWorldRuntimeState().terrainHeightSampler==='function'?getOpenWorldRuntimeState().terrainHeightSampler(x,z):NaN});
