@@ -137,6 +137,7 @@ import { getOpenWorldGroundCoverProfile } from './openWorldGroundCover.js?v=biom
 import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=destination-wildflower-meadows-1';
 import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=build-301-terrain-conforming-geology-1';
 import { createOpenWorldRockOutcropGeometryData } from './openWorldRockOutcropGeometry.js?v=build-301-layered-rock-outcrops-1';
+import { createOpenWorldTalusPlan } from './openWorldTalus.js?v=build-302-terrain-conforming-talus-1';
 import { createOpenWorldShrubPlan } from './openWorldShrubs.js?v=destination-roadside-shrubbery-1';
 import { createOpenWorldTreeSpeciesPlan } from './openWorldTreeSpecies.js?v=destination-tree-species-1';
 import { getOpenWorldCanopyProxyGeometryProfile, getOpenWorldTrunkProxyGeometryProfile } from './openWorldVegetationProxyGeometry.js?v=build-293-far-field-vegetation-geometry-lod-1';
@@ -1730,6 +1731,29 @@ function buildWorld() {
         boulders.instanceMatrix.needsUpdate=true;
         if(boulders.instanceColor)boulders.instanceColor.needsUpdate=true;
         boulders.computeBoundingSphere();addOpenWorldVegetationBatch(boulders,cell,{enterDistance:4300});
+      });
+    }
+    // Small angular talus fragments collect around larger outcrops to blend
+    // geology into the surrounding terrain without adding collision bodies.
+    const talusPlan=createOpenWorldTalusPlan({rocks:geologyPlan.rocks,roads:trackData.roads,districts:openWorldLayout.districts,heightAt:sampleOpenWorldGroundHeight,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+302,maxCount:Math.min(1200,Math.max(120,Math.round(biome.rocks*1.6))),extent:4300,maxSlope:.9,slopeSampleSpacing:3,minSpacing:2.8});
+    if(talusPlan.stones.length){
+      const talusCells=partitionOpenWorldInstances(talusPlan.stones,{cellSize:500});
+      const talusColor=new THREE.Color();
+      talusCells.forEach(cell=>{
+        const talusMesh=new THREE.InstancedMesh(facetedGeometry,geologyMaterial,cell.items.length);
+        talusMesh.name='open-world-roadside-talus-'+cell.key;
+        talusMesh.castShadow=false;talusMesh.receiveShadow=false;
+        cell.items.forEach((stone,index)=>{
+          const ground=Number.isFinite(stone.y)?stone.y:sampleOpenWorldGroundHeight(stone.x,stone.z);
+          treeTransform.position.set(stone.x,ground+stone.scaleY*.42,stone.z);
+          treeTransform.rotation.set(stone.tiltX,stone.rotation,stone.tiltZ);
+          treeTransform.scale.set(stone.scaleX,stone.scaleY,stone.scaleZ);
+          treeTransform.updateMatrix();talusMesh.setMatrixAt(index,treeTransform.matrix);
+          talusColor.setHex(stone.color);talusMesh.setColorAt(index,talusColor);
+        });
+        talusMesh.instanceMatrix.needsUpdate=true;
+        if(talusMesh.instanceColor)talusMesh.instanceColor.needsUpdate=true;
+        talusMesh.computeBoundingSphere();addOpenWorldVegetationBatch(talusMesh,cell,{enterDistance:3600});
       });
     }
     const ridgeMaterial=mat(map.id==='watch'?0x263c35:0x465b43,.98,0);
