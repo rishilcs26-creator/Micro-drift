@@ -1449,7 +1449,7 @@ function buildWorld() {
         shader.uniforms.uFoliageTurbulence={value:0};
         shader.vertexShader=shader.vertexShader.replace(
           '#include <common>',
-          '#include <common>\\nuniform float uFoliageTime;\\nuniform vec2 uFoliageWind;\\nuniform float uFoliageSway;\\nuniform float uFoliageTurbulence;'
+          '#include <common>\nuniform float uFoliageTime;\nuniform vec2 uFoliageWind;\nuniform float uFoliageSway;\nuniform float uFoliageTurbulence;'
         ).replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
