@@ -457,8 +457,16 @@ export class MacroDriftEngine {
     this.lateralGripUtilization=Math.max(0,...this.wheelLateralUtilization);
     this.lateralTireForce=lateralForce;
     const yawInertia=c.yawInertia??c.mass*(c.wheelbase*c.wheelbase+(c.trackWidth??.96)*(c.trackWidth??.96))/12;
-    const yawDynamics=stepYawDynamics(yawRate,lateralTireResult.yawMoment,dt,{yawInertia,damping:this.airborne?(c.airborneYawDamping??1.2):(c.yawDamping??.18),maxYawRate:c.maxYawRate??8});
+    // Preserve a bounded arcade countersteer assist: when the driver steers
+    // against an established drift, the yaw rate is pulled toward the new
+    // steering target while the four tyre forces continue to supply the base moment.
+    const countersteeringAgainstYaw=(this.drifting||this.handbrake)&&this.steerTarget*yawRate>.05&&Math.abs(yawRate)>.08;
+    const countersteerTarget=speedBeforeTurn>.08?-(oldLong/c.wheelbase)*Math.tan(steerAngle):0;
+    const countersteerYawAssistMoment=countersteeringAgainstYaw?(countersteerTarget-yawRate)*yawInertia*clamp(c.countersteerYawResponseRate??6,0,12):0;
+    const appliedYawMoment=lateralTireResult.yawMoment+countersteerYawAssistMoment;
+    const yawDynamics=stepYawDynamics(yawRate,appliedYawMoment,dt,{yawInertia,damping:this.airborne?(c.airborneYawDamping??1.2):(c.yawDamping??.18),maxYawRate:c.maxYawRate??8});
     this.yawRate=yawDynamics.yawRate;this.yawMoment=yawDynamics.yawMoment;this.yawAcceleration=yawDynamics.yawAcceleration;
+    this.countersteerYawAssistMoment=countersteerYawAssistMoment;
     this.yaw+=yawDynamics.yawDelta;
     const nextFx=Math.sin(this.yaw),nextFz=Math.cos(this.yaw),nextRx=-Math.cos(this.yaw),nextRz=Math.sin(this.yaw);
     const recovery=sampleDriftRecoveryDamping({steer:this.steer,slipAngle:Math.atan2(lateral,Math.max(.05,Math.abs(longitudinal))),speed:speedBeforeTurn,drifting:this.drifting,dt});
@@ -618,7 +626,7 @@ export class MacroDriftEngine {
   }
   snapshot() {
     const values={
-      x:this.x,z:this.z,yaw:this.yaw,yawRate:this.yawRate??0,yawMoment:this.yawMoment??0,yawAcceleration:this.yawAcceleration??0,vx:this.vx,vz:this.vz,
+      x:this.x,z:this.z,yaw:this.yaw,yawRate:this.yawRate??0,yawMoment:this.yawMoment??0,yawAcceleration:this.yawAcceleration??0,countersteerYawAssistMoment:this.countersteerYawAssistMoment??0,vx:this.vx,vz:this.vz,
       height:this.height,verticalVelocity:this.verticalVelocity,grounded:this.grounded,airborne:this.airborne,landingImpact:this.landingImpact,landingRecovery:this.landingRecovery,rampLaunches:this.rampLaunches,stuntScore:this.stuntScoring.snapshot(),
       speed:this.speed,speedKmh:this.speed*3.6,aerodynamicDownforceLoad:this.aerodynamicDownforceLoad??0,steeringSpeedScale:this.steeringSpeedScale??1,countersteerAssist:this.countersteerAssist??1,lateralGripUtilization:this.lateralGripUtilization??0,lateralTireForce:this.lateralTireForce??0,combinedSlipUtilization:this.combinedSlipUtilization??0,combinedSlipLateralCapacity:this.combinedSlipLateralCapacity??0,rpm:this.rpm,idleRpm:this.config.idleRpm,redlineRpm:this.config.redlineRpm,gear:this.gear,
       throttle:this.throttle,brake:this.brake,steer:this.steer,reverse:this.reverse,neutral:this.neutral,handbrake:this.handbrake,
