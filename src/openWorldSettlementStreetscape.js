@@ -4,7 +4,7 @@ const distance=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
 const intersection=(a,b,c,d)=>{
  const rx=b[0]-a[0],rz=b[1]-a[1],sx=d[0]-c[0],sz=d[1]-c[1],den=rx*sz-rz*sx;
  if(Math.abs(den)<1e-8)return null;
- const qx=c[0]-a[0],qz=c[1]-a[1],t=(qx*sz-rz*rx)/den,u=(qx*rz-qz*rx)/den;
+ const qx=c[0]-a[0],qz=c[1]-a[1],t=(qx*sz-qz*sx)/den,u=(qx*rz-qz*rx)/den;
  if(t<=.02||t>=.98||u<=.02||u>=.98)return null;
  return {x:a[0]+rx*t,z:a[1]+rz*t,t,u};
 };
