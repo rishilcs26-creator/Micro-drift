@@ -54,6 +54,8 @@ export function estimateSuspensionNormalLoads(baseShares,wheelStates,expectedTra
   springAccelerations.push(springAcceleration);
   corrections.push(correction);
  }
+ const meanCorrection=corrections.reduce((sum,value)=>sum+value,0)/4;
+ for(let i=0;i<4;i++)corrections[i]=clamp(corrections[i]-meanCorrection,-maxCorrection,maxCorrection);
  const shares=boundedNormalize(base.map((share,index)=>Math.max(1e-5,share+corrections[index])),minShare,maxShare);
  const settlingError=corrections.reduce((sum,value)=>sum+Math.abs(value),0);
  return Object.freeze({shares:Object.freeze(shares),corrections:Object.freeze(corrections),springAccelerations:Object.freeze(springAccelerations),settlingError});
