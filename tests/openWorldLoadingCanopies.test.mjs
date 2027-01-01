@@ -32,5 +32,5 @@ test('runtime builds canopies in the streamed architecture detail cell',async()=
  const {readFile}=await import('node:fs/promises');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/createOpenWorldLoadingCanopyPlan/);
- assert.match(main,/loadingCanopyRoof/);assert.match(main,/loadingCanopyPost/);
+ assert.match(main,/loadingCanopyRoof/);assert.match(main,/loadingCanopyFrame/);
 });
