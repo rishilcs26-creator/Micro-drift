@@ -163,6 +163,7 @@ import { createOpenWorldServiceBayApronPlan } from './openWorldServiceBayAprons.
 import { createOpenWorldRoofPlantPlan } from './openWorldRoofPlant.js?v=build-367-industrial-roof-plant-2';
 import { createOpenWorldFarmSiloPlan } from './openWorldFarmSilos.js?v=build-368-farmstead-grain-silos-1';
 import { createOpenWorldFarmWaterTowerPlan } from './openWorldFarmWaterTowers.js?v=build-369-farmstead-water-towers-1';
+import { createOpenWorldFarmBarnFacadePlan } from './openWorldFarmBarnFacades.js?v=build-373-farmstead-barn-facades-1';
 import { createOpenWorldLivestockPenPlan } from './openWorldLivestockPens.js?v=build-370-farmstead-livestock-pens-1';
 import { createOpenWorldHayStoragePlan } from './openWorldHayStorage.js?v=build-371-farmstead-hay-storage-1';
 import { createOpenWorldLoadingDockPlan } from './openWorldLoadingDocks.js?v=build-366-warehouse-loading-docks-2';
@@ -2229,6 +2230,7 @@ function buildWorld() {
     const roofPlantHousing=mat(0x596166,.78,.16),roofPlantMetal=mat(0x303a40,.62,.32),roofPlantVent=mat(0x858b88,.72,.2);
     const farmSiloPad=mat(0x77766f,.92,.02),farmSiloBody=mat(0x788186,.54,.42),farmSiloRoof=mat(0x343d43,.62,.28);
     const farmTowerSteel=mat(0x525c60,.62,.34),farmTowerTank=mat(0x829094,.48,.38),farmTowerRoof=mat(0x343d43,.62,.28);
+    const barnDoorTimber=mat(0x765038,.9,.04),barnDoorFrame=mat(0x42352b,.84,.04),barnVentMetal=mat(0x343e42,.62,.28),barnLanternGlass=mat(0xd3a45b,.48,.12);
     const farmPenRail=mat(0x765638,.88,.04),farmPenPost=mat(0x51402f,.92,.02),farmPenTrough=mat(0x59686a,.72,.24);
     const hayBaleMaterial=mat(0xb18b4e,.96,.01),hayPadMaterial=mat(0x625b4d,.94,.01);
     const farmSiloBodyGeometry=new THREE.CylinderGeometry(2.65,2.9,8.5,16),farmSiloRoofGeometry=new THREE.ConeGeometry(3.05,2.2,16);
@@ -2343,6 +2345,39 @@ function buildWorld() {
           tx,base+pen.trough.height*.5,tz,0,pen.yaw,0);
         addBox(detailGroup,pen.trough.width*.88,.12,pen.trough.depth*.82,farmPenRail,
           tx,base+pen.trough.height*.92,tz,0,pen.yaw,0);
+      }
+      const barnFacadePlan=createOpenWorldFarmBarnFacadePlan(cell.buildings,{maxFarmsteads:8});
+      for(const barn of barnFacadePlan.facades){
+        const ground=sampleOpenWorldGroundHeight(barn.x,barn.z),base=Number.isFinite(ground)?ground:0;
+        const c=Math.cos(barn.yaw),s=Math.sin(barn.yaw);
+        const point=(along,front)=>[barn.x+along*s+front*c,barn.z+along*c-front*s];
+        for(const side of [-1,1]){
+          const centerAlong=side*barn.doorWidth*.25;
+          for(let plank=0;plank<barn.planksPerLeaf;plank++){
+            const along=centerAlong-barn.doorWidth*.25+(plank+.5)*barn.doorWidth*.5/barn.planksPerLeaf;
+            const [px,pz]=point(along,barn.frontOffset);
+            addBox(detailGroup,barn.doorWidth*.5/barn.planksPerLeaf-.025,barn.doorHeight-.18,.12,barnDoorTimber,
+              px,base+barn.doorHeight*.5,pz,0,barn.yaw,0);
+          }
+          for(const level of [.14,barn.doorHeight-.14]){
+            const [rx,rz]=point(centerAlong,barn.frontOffset-.08);
+            addBox(detailGroup,barn.doorWidth*.5+.12,.16,.18,barnDoorFrame,rx,base+level,rz,0,barn.yaw,0);
+          }
+        }
+        for(const side of [-1,1]){
+          const [jx,jz]=point(side*barn.doorWidth*.5,barn.frontOffset-.04);
+          addBox(detailGroup,.22,barn.doorHeight+.32,.24,barnDoorFrame,jx,base+barn.doorHeight*.5,jz,0,barn.yaw,0);
+          const [lx,lz]=point(side*(barn.doorWidth*.5+.55),barn.frontOffset-.16);
+          addBox(detailGroup,.28,.38,.2,barnLanternGlass,lx,base+barn.lanternHeight,lz,0,barn.yaw,0);
+          addBox(detailGroup,.42,.1,.28,barnDoorFrame,lx,base+barn.lanternHeight+.22,lz,0,barn.yaw,0);
+        }
+        const [vx,vz]=point(0,barn.frontOffset-.08);
+        addBox(detailGroup,barn.ventWidth,barn.ventHeight,.18,barnVentMetal,vx,base+barn.ventY,vz,0,barn.yaw,0);
+        for(let louver=0;louver<barn.louverCount;louver++){
+          const along=-barn.ventWidth*.42+(louver+.5)*barn.ventWidth*.84/barn.louverCount;
+          const [lx,lz]=point(along,barn.frontOffset-.19);
+          addBox(detailGroup,.08,.07,.16,barnDoorFrame,lx,base+barn.ventY,lz,0,barn.yaw,0);
+        }
       }
       const farmWaterTowerPlan=createOpenWorldFarmWaterTowerPlan(cell.buildings,{maxFarmsteads:8});
       if(farmWaterTowerPlan.towers.length){
