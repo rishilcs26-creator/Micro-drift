@@ -162,6 +162,7 @@ import { createOpenWorldMarketAwningPlan } from './openWorldMarketAwnings.js?v=b
 import { createOpenWorldServiceBayApronPlan } from './openWorldServiceBayAprons.js?v=build-365-workshop-service-aprons-1';
 import { createOpenWorldRoofPlantPlan } from './openWorldRoofPlant.js?v=build-367-industrial-roof-plant-2';
 import { createOpenWorldFarmSiloPlan } from './openWorldFarmSilos.js?v=build-368-farmstead-grain-silos-1';
+import { createOpenWorldFarmWaterTowerPlan } from './openWorldFarmWaterTowers.js?v=build-369-farmstead-water-towers-1';
 import { createOpenWorldLoadingDockPlan } from './openWorldLoadingDocks.js?v=build-366-warehouse-loading-docks-2';
 import { createOpenWorldLandmarkSeatingPlan } from './openWorldLandmarkSeating.js?v=build-362-landmark-public-seating-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
@@ -2224,7 +2225,9 @@ function buildWorld() {
     const serviceApronConcrete=mat(0x777873,.92,.01),serviceApronMarking=mat(0xd2b77b,.8,.02),serviceApronBollard=mat(0xd0a33f,.68,.12);
     const roofPlantHousing=mat(0x596166,.78,.16),roofPlantMetal=mat(0x303a40,.62,.32),roofPlantVent=mat(0x858b88,.72,.2);
     const farmSiloPad=mat(0x77766f,.92,.02),farmSiloBody=mat(0x788186,.54,.42),farmSiloRoof=mat(0x343d43,.62,.28);
+    const farmTowerSteel=mat(0x525c60,.62,.34),farmTowerTank=mat(0x829094,.48,.38),farmTowerRoof=mat(0x343d43,.62,.28);
     const farmSiloBodyGeometry=new THREE.CylinderGeometry(2.65,2.9,8.5,16),farmSiloRoofGeometry=new THREE.ConeGeometry(3.05,2.2,16);
+    const farmTowerTankGeometry=new THREE.CylinderGeometry(1.75,1.9,3.2,16),farmTowerRoofGeometry=new THREE.ConeGeometry(2.05,1.2,16);
     const loadingDockConcrete=mat(0x62676a,.9,.04),loadingDockBumper=mat(0x252a2c,.82,.06),loadingDockSafety=mat(0xe2b84e,.78,.02);
     for(const cell of architectureLodCells){
       const detailGroup=new THREE.Group(),proxyGroup=new THREE.Group();
@@ -2272,6 +2275,32 @@ function buildWorld() {
           const [markX,markZ]=point(side*dock.width*.43,dock.frontOffset+dock.depth*.5);
           addBox(detailGroup,.18,.035,dock.depth*.78,loadingDockSafety,markX,base+dock.platformHeight+.025,markZ,0,dock.yaw,0);
         }
+      }
+      const farmWaterTowerPlan=createOpenWorldFarmWaterTowerPlan(cell.buildings,{maxFarmsteads:8});
+      if(farmWaterTowerPlan.towers.length){
+        const tanks=new THREE.InstancedMesh(farmTowerTankGeometry,farmTowerTank,farmWaterTowerPlan.towers.length);
+        const roofs=new THREE.InstancedMesh(farmTowerRoofGeometry,farmTowerRoof,farmWaterTowerPlan.towers.length);
+        const transform=new THREE.Object3D();
+        farmWaterTowerPlan.towers.forEach((tower,index)=>{
+          const ground=sampleOpenWorldGroundHeight(tower.x,tower.z),base=Number.isFinite(ground)?ground:0;
+          const c=Math.cos(tower.yaw),s=Math.sin(tower.yaw);
+          const point=(along,side)=>[tower.x+along*s+side*c,tower.z+along*c-side*s];
+          for(const along of [-tower.legSpread,tower.legSpread])for(const side of [-tower.legSpread,tower.legSpread]){
+            const [lx,lz]=point(along,side);
+            addBox(detailGroup,.24,tower.supportHeight,.24,farmTowerSteel,lx,base+tower.supportHeight*.5,lz,0,tower.yaw,0);
+          }
+          addBox(detailGroup,tower.platformSize,.24,tower.platformSize,farmTowerSteel,tower.x,base+tower.supportHeight,tower.z,0,tower.yaw,0);
+          for(const level of [2.4,5.4]){
+            addBox(detailGroup,tower.legSpread*2,.16,.16,farmTowerSteel,tower.x,base+level,tower.z,0,tower.yaw,0);
+            addBox(detailGroup,.16,.16,tower.legSpread*2,farmTowerSteel,tower.x,base+level,tower.z,0,tower.yaw,0);
+          }
+          transform.position.set(tower.x,base+tower.supportHeight+tower.tankHeight*.5,tower.z);transform.rotation.set(0,tower.yaw,0);transform.scale.set(1,1,1);transform.updateMatrix();tanks.setMatrixAt(index,transform.matrix);
+          transform.position.set(tower.x,base+tower.supportHeight+tower.tankHeight+tower.roofHeight*.5,tower.z);transform.updateMatrix();roofs.setMatrixAt(index,transform.matrix);
+        });
+        tanks.instanceMatrix.needsUpdate=true;roofs.instanceMatrix.needsUpdate=true;
+        tanks.name='open-world-farmstead-water-tower-tanks';roofs.name='open-world-farmstead-water-tower-roofs';
+        tanks.castShadow=false;tanks.receiveShadow=true;roofs.castShadow=false;roofs.receiveShadow=true;
+        detailGroup.add(tanks,roofs);
       }
       const farmSiloPlan=createOpenWorldFarmSiloPlan(cell.buildings,{maxFarmsteads:8});
       if(farmSiloPlan.silos.length){
