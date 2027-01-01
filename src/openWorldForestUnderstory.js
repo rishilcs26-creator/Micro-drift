@@ -62,16 +62,19 @@ export function createOpenWorldForestUnderstoryPlan({
    const grove=densityNoise(x,z,seed^0x51ed270b,groveScale);
    const groveWeight=1-groveStrength+groveStrength*(.18+.82*grove);
    if(unit(h^0x68bc21eb)>clamp(groveWeight*(.35+.65*canopyCover),.05,1)){canopyRejectedCount++;continue;}
-   let y=0,slope=0;
+   let y=0,slope=0,normalX=0,normalY=1,normalZ=0;
    if(heightAt){
     const d=slopeSampleSpacing,left=heightAt(x-d,z),right=heightAt(x+d,z),back=heightAt(x,z-d),front=heightAt(x,z+d),centre=heightAt(x,z);
     if(![left,right,back,front,centre].every(Number.isFinite)){invalidHeightSampleCount++;continue;}
-    slope=Math.hypot((right-left)/(2*d),(front-back)/(2*d));
+    const gradientX=(right-left)/(2*d),gradientZ=(front-back)/(2*d);
+    slope=Math.hypot(gradientX,gradientZ);
     if(!Number.isFinite(slope)){invalidHeightSampleCount++;continue;}
     if(slope>maxSlope){slopeRejectedCount++;continue;}
     y=centre;
+    const normalLength=Math.hypot(gradientX,1,gradientZ)||1;
+    normalX=gradientX===0?0:-gradientX/normalLength;normalY=1/normalLength;normalZ=gradientZ===0?0:-gradientZ/normalLength;
    }
-   candidates.push({x,y,z,slope,canopyCover,scale:.62+unit(h^0xc2b2ae35)*.62,rotation:angle,variant:h%3,rank:h});
+   candidates.push({x,y,z,slope,normalX,normalY,normalZ,canopyCover,scale:.62+unit(h^0xc2b2ae35)*.62,rotation:angle,variant:h%3,rank:h});
   }
  }
  candidates.sort((a,b)=>a.rank-b.rank);
@@ -82,7 +85,7 @@ export function createOpenWorldForestUnderstoryPlan({
    for(const other of cells.get((cx+dx)+','+(cz+dz))||[])if(Math.hypot(item.x-other.x,item.z-other.z)<minSpacing){clear=false;break;}
   if(!clear)continue;
   if(plants.length>=maxCount)break;
-  plants.push(Object.freeze({x:item.x,y:item.y,z:item.z,slope:item.slope,canopyCover:item.canopyCover,scale:item.scale,rotation:item.rotation,variant:item.variant}));
+  plants.push(Object.freeze({x:item.x,y:item.y,z:item.z,slope:item.slope,normalX:item.normalX,normalY:item.normalY,normalZ:item.normalZ,canopyCover:item.canopyCover,scale:item.scale,rotation:item.rotation,variant:item.variant}));
   const key=cx+','+cz;let bucket=cells.get(key);if(!bucket){bucket=[];cells.set(key,bucket);}bucket.push(item);
   if(plants.length>=maxCount)break;
  }
