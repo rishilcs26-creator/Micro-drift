@@ -202,9 +202,9 @@ import { createOpenWorldRoadsideColliders } from './openWorldRoadsideCollision.j
 import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=mountain-road-ecology-clearance-1';
 import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mountain-road-meadow-clearance-1';
 import { createMountainStreamPlan, auditMountainStreamFlow } from './openWorldMountainStreams.js?v=mountain-road-stream-crossings-1';
-import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=downhill-waterfall-direction-2&build-577-bank-ranges-1';
+import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=build-277-terrain-conforming-stream-banks-1';
 import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?v=build-276-terrain-conforming-banks-1';
-import { createMountainPoolWetRockPlan } from './openWorldMountainWetRocks.js?v=mountain-wet-rocks-1';
+import { createMountainPoolWetRockPlan } from './openWorldMountainWetRocks.js?v=build-278-terrain-conforming-wet-rocks-1';
 import { createMountainWaterfallSprayPlan } from './openWorldWaterfallSpray.js?v=waterfall-spray-1';
 import { createWaterfallFlowConfig } from './openWorldWaterfallFlow.js?v=waterfall-flow-1';
 import { getOpenWorldWaterMaterialProfile } from './openWorldWaterMaterialProfile.js?v=build-536-destination-water-materials-1';
@@ -1793,7 +1793,7 @@ function buildWorld() {
     mountainStreams.name='open-world-mountain-valley-streams';mountainStreams.castShadow=false;mountainStreams.receiveShadow=false;scene.add(mountainStreams);
     // Rounded stones, shallow banks and occasional cascade sheets finish the stream edges.
     // All stream details are batched into one bank mesh, one stone instance set and one cascade mesh.
-    const streamDetail=createMountainStreamDetailPlan({paths:streamPlan.paths,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+5513,bankWidth:1.8,rockCount:64,fallThreshold:4.5,maxFalls:12});
+    const streamDetail=createMountainStreamDetailPlan({paths:streamPlan.paths,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+5513,bankWidth:1.8,rockCount:64,fallThreshold:4.5,maxFalls:12,terrainHeightAt:(x,z)=>typeof getOpenWorldRuntimeState().terrainHeightSampler==='function'?getOpenWorldRuntimeState().terrainHeightSampler(x,z):NaN});
     getOpenWorldCollisionRegistries().OPEN_WORLD_STREAM_ROCK_COLLIDERS=createOpenWorldMountainStreamRockColliders(streamDetail.stones);
     getOpenWorldCollisionRegistries().OPEN_WORLD_STREAM_BANK_COLLIDERS=createOpenWorldMountainStreamBankColliders(streamDetail);
     const streamBankGeometry=new THREE.BufferGeometry();
@@ -1841,7 +1841,7 @@ function buildWorld() {
     const poolShore=new THREE.Mesh(poolShoreGeometry,mat(waterMaterialProfile.shoreColor,.98,0));
     poolShore.name='open-world-mountain-pool-shore-shelves';poolShore.castShadow=false;poolShore.receiveShadow=true;scene.add(poolShore);
     // Dark waterline rock ribbons and small foam crescents soften the pool-to-bank transition.
-    const wetRockPlan=createMountainPoolWetRockPlan({pools:poolPlan.pools,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+7731,maxPatches:4,segments:24,foam:true});
+    const wetRockPlan=createMountainPoolWetRockPlan({pools:poolPlan.pools,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+7731,maxPatches:4,segments:24,foam:true,terrainHeightAt:(x,z)=>typeof getOpenWorldRuntimeState().terrainHeightSampler==='function'?getOpenWorldRuntimeState().terrainHeightSampler(x,z):NaN});
     const wetRockGeometry=new THREE.BufferGeometry();
     wetRockGeometry.setAttribute('position',new THREE.Float32BufferAttribute(wetRockPlan.wetPositions,3));
     wetRockGeometry.setIndex(wetRockPlan.wetIndices);wetRockGeometry.computeVertexNormals();wetRockGeometry.computeBoundingSphere();
