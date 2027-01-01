@@ -22,7 +22,8 @@ export function createOpenWorldRemoteLookoutAccessPads({stops=[],width=7.2,overl
    const center=sample(cx,cz,0),heights=points.map(p=>sample(p.x,p.z,center));
    const near=(heights[0]+heights[1])*.5,far=(heights[2]+heights[3])*.5,left=(heights[0]+heights[2])*.5,right=(heights[1]+heights[3])*.5;
    const y=heights.reduce((sum,h)=>sum+h,0)*.25;
-   const pitch=Math.atan2(far-near,step),roll=Math.atan2(right-left,width);
+   // Three.js XYZ Euler rotation tilts local +Z downward for positive X rotation.
+   const pitch=Math.atan2(near-far,step),roll=Math.atan2(right-left,width);
    segments.push(Object.freeze({x:cx,z:cz,y,pitch,roll,yaw,length:step+.16,width,segmentIndex:i}));
   }
   pads.push(Object.freeze({x,z,yaw,length,width,segments:Object.freeze(segments),remoteTrailIndex:stop.remoteTrailIndex,remoteTrailName:stop.remoteTrailName}));
