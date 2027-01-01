@@ -28,7 +28,12 @@ test('creates deterministic zebra crossings only at connected settlement interse
  const a=createOpenWorldSettlementStreetscape(paths),b=createOpenWorldSettlementStreetscape(paths);
  assert.deepEqual(a,b);
  assert.equal(a.intersectionCount,1);
- assert.equal(a.crosswalkStripeCount,5);\n assert.equal(a.tactilePavingCount,2);\n assert.equal(a.tactilePavings.length,2);\n assert.deepEqual(a.tactilePavings.map(x=>x.side),[-1,1]);\n assert.ok(a.tactilePavings.every(x=>x.width===.72&&x.length===1&&x.height===.025&&x.settlementId==='village-1'));\n assert.ok(a.tactilePavings.every(x=>Number.isFinite(x.x)&&Number.isFinite(x.z)&&x.yaw===0));
+ assert.equal(a.crosswalkStripeCount,5);
+ assert.equal(a.tactilePavingCount,2);
+ assert.equal(a.tactilePavings.length,2);
+ assert.deepEqual(a.tactilePavings.map(x=>x.side),[-1,1]);
+ assert.ok(a.tactilePavings.every(x=>x.width===.72&&x.length===1&&x.height===.025&&x.settlementId==='village-1'));
+ assert.ok(a.tactilePavings.every(x=>Number.isFinite(x.x)&&Number.isFinite(x.z)&&x.yaw===0));
  assert.ok(a.crosswalks.every(x=>x.settlementId==='village-1'&&x.width>6));
 });
 test('rejects invalid dimensions and caps generated static geometry',()=>{
@@ -36,7 +41,9 @@ test('rejects invalid dimensions and caps generated static geometry',()=>{
  assert.throws(()=>createOpenWorldSettlementStreetscape(paths,{maxSegmentLength:3}),RangeError);
  const capped=createOpenWorldSettlementStreetscape(paths,{maxSidewalks:2,maxCrosswalks:3});
  assert.equal(capped.sidewalks.length,2);assert.equal(capped.curbs.length,2);assert.equal(capped.crosswalks.length,3);
- assert.equal(capped.sidewalkTruncated,true);assert.equal(capped.crosswalkTruncated,true);\n const tactileCapped=createOpenWorldSettlementStreetscape(paths,{maxCrosswalks:0});\n assert.equal(tactileCapped.tactilePavingCount,0);assert.equal(tactileCapped.tactilePavingTruncated,true);
+ assert.equal(capped.sidewalkTruncated,true);assert.equal(capped.crosswalkTruncated,true);
+ const tactileCapped=createOpenWorldSettlementStreetscape(paths,{maxCrosswalks:0});
+ assert.equal(tactileCapped.tactilePavingCount,0);assert.equal(tactileCapped.tactilePavingTruncated,true);
  const curbCapped=createOpenWorldSettlementStreetscape(paths,{maxCurbs:1});assert.equal(curbCapped.curbs.length,1);assert.equal(curbCapped.curbTruncated,true);
  assert.throws(()=>createOpenWorldSettlementStreetscape(paths,{curbWidth:1}),RangeError);
 });
