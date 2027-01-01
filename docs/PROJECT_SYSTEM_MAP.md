@@ -1,3 +1,9 @@
+## Build 374: settlement bus shelters
+
+- Adds one compact roadside bus shelter to each eligible outer settlement street network, with a steel-framed roof, four posts, glazed rear screen, bench and route-sign panel.
+- Shelters are placed beside long street segments with endpoint and junction clearance, inherit road orientation and use terrain-sampled placement. Shared materials and static box batching keep the detail lightweight; no collision, road, traffic or vehicle handling changes.
+- Regression tests cover deterministic one-per-settlement selection, roadside placement, orientation, dimensions, caps, malformed paths and runtime integration.
+
 ## Build 373: farmstead barn facade detail
 
 - Adds double sliding barn doors to eligible farmsteads, with vertical timber planks, heavy door framing, paired wall lanterns and a high louvered loft vent.
