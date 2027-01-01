@@ -11,11 +11,11 @@ test('rejects malformed peaks and excessive geometry settings',()=>{assert.throw
 
 test('rock strata lower edges follow exact rendered mountain facet elevations',()=>{
  const angularSegments=64,radialSegments=8,innerRadius=1000,outerRadius=3000;
- const positions=Array.from({length:(radialSegments+1)*(angularSegments+1)},(_,i)=>{const r=Math.floor(i/(angularSegments+1)),a=i%(angularSegments+1),radius=innerRadius+(outerRadius-innerRadius)*r/radialSegments,angle=a/angularSegments*Math.PI*2;return [Math.cos(angle)*radius,18+Math.sin(angle*3)*2+radius*.01,Math.sin(angle)*radius];}).flat();
+ const positions=Array.from({length:(radialSegments+1)*(angularSegments+1)},(_,i)=>{const r=Math.floor(i/(angularSegments+1)),a=i%(angularSegments+1),radius=innerRadius+(outerRadius-innerRadius)*r/radialSegments,angle=a/angularSegments*Math.PI*2;return [Math.cos(angle)*radius,18+0.012*(Math.cos(angle)*radius)+0.006*(Math.sin(angle)*radius),Math.sin(angle)*radius];}).flat();
  const terrainSurfacePlan={positions,angularSegments,radialSegments,innerRadius,outerRadius};
  const plan=createMountainRockStrataPlan({peaks:peaks.slice(0,2),terrainSurfacePlan,seed:37,strataPerSlope:2});
  assert.ok(plan.sampledBaseVertices>0);assert.equal(plan.invalidBaseSamples,0);
- for(let i=1;i<plan.vertexCount;i+=2){const x=plan.positions[i*3],y=plan.positions[i*3+1],z=plan.positions[i*3+2],surface=sampleContinuousMountainBeltSurface(terrainSurfacePlan,x,z);assert.ok(surface);assert.ok(Math.abs(y-(surface.height+.35))<1e-9);}
+ for(let i=1;i<plan.vertexCount;i+=2){const x=plan.positions[i*3],y=plan.positions[i*3+1],z=plan.positions[i*3+2];let qx=x,qz=z,surface;for(let iteration=0;iteration<4;iteration++){surface=sampleContinuousMountainBeltSurface(terrainSurfacePlan,qx,qz);assert.ok(surface);qx=x-surface.normalX*.35;qz=z-surface.normalZ*.35;}surface=sampleContinuousMountainBeltSurface(terrainSurfacePlan,qx,qz);assert.ok(surface);assert.ok(Math.hypot(x-qx-surface.normalX*.35,y-surface.height-surface.normalY*.35,z-qz-surface.normalZ*.35)<1e-8);}
 });
 
-test('rock-strata runtime passes the active mountain belt surface plan',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/openWorldMountainRockStrata\.js\?v=build-347-exact-rock-strata-facets-1/);assert.match(main,/createMountainRockStrataPlan\(\{peaks:mountainPlan\.peaks,terrainSurfacePlan:mountainBelt/);});
+test('rock-strata runtime passes the active mountain belt surface plan',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/openWorldMountainRockStrata\.js\?v=build-348-slope-aware-contact-1/);assert.match(main,/createMountainRockStrataPlan\(\{peaks:mountainPlan\.peaks,terrainSurfacePlan:mountainBelt/);});

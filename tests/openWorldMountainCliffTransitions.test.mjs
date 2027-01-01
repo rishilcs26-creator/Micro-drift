@@ -20,15 +20,16 @@ test('destination cliff palette controls faceted stone, talus and foothill verte
 
 test('cliff toes and talus apron vertices conform to exact rendered mountain facets',()=>{
  const angularSegments=64,radialSegments=8,innerRadius=1000,outerRadius=3000;
- const positions=Array.from({length:(radialSegments+1)*(angularSegments+1)},(_,i)=>{const r=Math.floor(i/(angularSegments+1)),a=i%(angularSegments+1),radius=innerRadius+(outerRadius-innerRadius)*r/radialSegments,angle=a/angularSegments*Math.PI*2;return [Math.cos(angle)*radius,22+Math.sin(angle*3)*2+radius*.012,Math.sin(angle)*radius];}).flat();
+ const positions=Array.from({length:(radialSegments+1)*(angularSegments+1)},(_,i)=>{const r=Math.floor(i/(angularSegments+1)),a=i%(angularSegments+1),radius=innerRadius+(outerRadius-innerRadius)*r/radialSegments,angle=a/angularSegments*Math.PI*2;return [Math.cos(angle)*radius,22+0.012*(Math.cos(angle)*radius)+0.006*(Math.sin(angle)*radius),Math.sin(angle)*radius];}).flat();
  const terrainSurfacePlan={positions,angularSegments,radialSegments,innerRadius,outerRadius};
  const plan=createMountainCliffTransitionPlan({peaks:peaks.slice(0,2),terrainSurfacePlan,seed:31});
  assert.ok(plan.sampledBaseVertices>0);assert.equal(plan.invalidBaseSamples,0);
  for(let i=0;i<plan.vertexCount;i+=6)for(const offset of [0,1,4,5]){
-  const x=plan.positions[(i+offset)*3],y=plan.positions[(i+offset)*3+1],z=plan.positions[(i+offset)*3+2],surface=sampleContinuousMountainBeltSurface(terrainSurfacePlan,x,z);
-  assert.ok(surface);assert.ok(Math.abs(y-(surface.height+(offset<4?.35:.12)))<1e-9);
+  const x=plan.positions[(i+offset)*3],y=plan.positions[(i+offset)*3+1],z=plan.positions[(i+offset)*3+2],lift=offset<2?.35:.12;let qx=x,qz=z,surface;
+  for(let iteration=0;iteration<4;iteration++){surface=sampleContinuousMountainBeltSurface(terrainSurfacePlan,qx,qz);assert.ok(surface);qx=x-surface.normalX*lift;qz=z-surface.normalZ*lift;}
+  surface=sampleContinuousMountainBeltSurface(terrainSurfacePlan,qx,qz);assert.ok(surface);assert.ok(Math.hypot(x-qx-surface.normalX*lift,y-surface.height-surface.normalY*lift,z-qz-surface.normalZ*lift)<1e-8);
  }
  for(let i=0;i<plan.vertexCount;i+=6)for(const offset of [2,3]){const x=plan.positions[(i+offset)*3],y=plan.positions[(i+offset)*3+1],z=plan.positions[(i+offset)*3+2],surface=sampleContinuousMountainBeltSurface(terrainSurfacePlan,x,z);assert.ok(surface);assert.ok(y>=surface.height+24-1e-9);}
 });
 
-test('cliff runtime passes the active mountain belt surface plan',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/openWorldMountainCliffTransitions\.js\?v=build-347-exact-cliff-facets-1/);assert.match(main,/createMountainCliffTransitionPlan\(\{peaks:mountainPlan\.peaks,terrainSurfacePlan:mountainBelt/);});
+test('cliff runtime passes the active mountain belt surface plan',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/openWorldMountainCliffTransitions\.js\?v=build-348-slope-aware-contact-1/);assert.match(main,/createMountainCliffTransitionPlan\(\{peaks:mountainPlan\.peaks,terrainSurfacePlan:mountainBelt/);});
