@@ -1,3 +1,12 @@
+## Build 290: terrain geomorph normal continuity
+
+- Added a per-vertex `terrainCoarseNormal` target beside the existing coarse-height target. Each target normal is interpolated from the same next-coarser parent triangle and normalized; perimeter skirts inherit their corresponding edge target normal.
+- The terrain vertex shader now blends fine and coarse normals using the exact same morph factor as vertex elevation. This reduces lighting changes that would otherwise disagree with the morphing terrain silhouette during distance-based LOD transitions.
+- Isolated the geomorph shader on a cloned terrain-LOD material. Roadside earthworks continue using the unmodified natural-ground material and therefore do not receive missing terrain-only vertex attributes.
+- Runtime geometry accounting and telemetry now include the additional Float32 normal buffer, including missing/type/finite-value checks. Production byte budgets and all-destination fixtures account for its 12 bytes per vertex.
+- Regression covers parent-triangle normal interpolation, normalized finite surface/skirt targets, shared-edge convergence between fine morph normals and adjacent coarse normals, runtime buffer integrity and all eleven destinations. Terrain elevations, chunk topology, road geometry, collision, wheel contact and vehicle physics are unchanged.
+- Research basis: [GPU Gems 2, Geometry Clipmaps](https://developer.nvidia.com/gpugems/gpugems2/part-i-geometric-complexity/chapter-2-terrain-rendering-using-gpu-based-geometry) blends fine and coarser normals during LOD transitions; [Adaptive GPU-based terrain rendering](https://www.cg.informatik.uni-siegen.de/sites/www.cg.informatik.uni-siegen.de/files/data/Publications/2008/schmiade08terrain.pdf) stores both normal levels for consistent geomorph shading. Target-PC visual inspection and GPU profiling remain required.
+
 ## Build 286: shared road-cut bank profile and seam alignment
 
 - Centralized the longitudinal taper, deterministic height wave and lateral bank profile in one pure sampler shared by the cut-bank and exposed-strata planners. The cut bank retains its inner toe, full-height crest and 72%-height outer edge; strata now query that same profile at their actual lateral offsets, with only the existing small deterministic seam relief layered above it.
