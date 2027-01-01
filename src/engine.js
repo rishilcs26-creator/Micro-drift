@@ -69,7 +69,8 @@ export class MacroDriftEngine {
 
   reset({x=0,z=5.2,yaw=-Math.PI/2}={}) {
     const retainedTireCondition=Array.isArray(this.tireCondition)?this.tireCondition.map(v=>clamp(Number.isFinite(v)?v:1,0,1)):[1,1,1,1];
-    const initialTireAmbient=Number.isFinite(this.config.ambientTemperature)?clamp(this.config.ambientTemperature,-10,55):TIRE_AMBIENT_TEMPERATURE;\n    const retainedTireTemperature=Array.isArray(this.tireTemperature)?this.tireTemperature.map(v=>clamp(Number.isFinite(v)?v:initialTireAmbient,15,180)):[initialTireAmbient,initialTireAmbient,initialTireAmbient,initialTireAmbient];
+    const initialTireAmbient=Number.isFinite(this.config.ambientTemperature)?clamp(this.config.ambientTemperature,-10,55):TIRE_AMBIENT_TEMPERATURE;
+    const retainedTireTemperature=Array.isArray(this.tireTemperature)?this.tireTemperature.map(v=>clamp(Number.isFinite(v)?v:initialTireAmbient,15,180)):[initialTireAmbient,initialTireAmbient,initialTireAmbient,initialTireAmbient];
     const retainedTirePressure=Array.isArray(this.tirePressure)?this.tirePressure.map(v=>clamp(Number.isFinite(v)?v:26,12,45)):(Array.isArray(this.config.tirePressures)?this.config.tirePressures.map(v=>clamp(Number.isFinite(v)?v:26,12,45)):[26,26,26,26]);
     const retainedBrakeTemperature=Array.isArray(this.brakeTemperature)?this.brakeTemperature.map(v=>clamp(Number.isFinite(v)?v:BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,900)):[BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE];
     this.x=finite(x); this.z=finite(z); this.yaw=finite(yaw);
