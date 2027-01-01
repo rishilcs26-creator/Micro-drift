@@ -15,6 +15,7 @@ test('plans deterministic forecourts only for supported destination landmarks',(
 test('places forecourts in front of landmarks with rotated approach alignment',()=>{
  const [f]=createOpenWorldLandmarkForecourtPlan([landmarks[0]]).forecourts;
  assert.ok(f.z>landmarks[0].z+landmarks[0].depth*.5);
+ assert.ok(Math.abs(f.bollards[0].x-f.approach.x)<=f.approach.width*.8);
  assert.equal(f.approach.yaw,f.yaw);
  const [rotated]=createOpenWorldLandmarkForecourtPlan([landmarks[1]]).forecourts;
  assert.ok(rotated.x>landmarks[1].x);
