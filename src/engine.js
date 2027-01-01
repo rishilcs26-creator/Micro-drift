@@ -492,7 +492,8 @@ export class MacroDriftEngine {
     this.vx=nextFx*longitudinal+nextRx*lateral;
     this.vz=nextFz*longitudinal+nextRz*lateral;
     const totalSpeed=Math.hypot(this.vx,this.vz);
-    if(totalSpeed>c.maxSpeed){const scale=c.maxSpeed/totalSpeed;this.vx*=scale;this.vz*=scale;}
+    if(totalSpeed<1e-5){this.vx=0;this.vz=0;}
+    else if(totalSpeed>c.maxSpeed){const scale=c.maxSpeed/totalSpeed;this.vx*=scale;this.vz*=scale;}
     this.x+=this.vx*dt;this.z+=this.vz*dt;
     if(bounds){
       const minX=finite(bounds.minX,-Infinity),maxX=finite(bounds.maxX,Infinity);
