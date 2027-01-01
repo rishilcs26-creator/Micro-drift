@@ -76,7 +76,7 @@ export class MacroDriftEngine {
     const retainedTireTemperature=Array.isArray(this.tireTemperature)?this.tireTemperature.map(v=>clamp(Number.isFinite(v)?v:initialTireAmbient,15,180)):[initialTireAmbient,initialTireAmbient,initialTireAmbient,initialTireAmbient];
     const retainedTirePressure=Array.isArray(this.tirePressure)?this.tirePressure.map(v=>clamp(Number.isFinite(v)?v:26,12,45)):(Array.isArray(this.config.tirePressures)?this.config.tirePressures.map(v=>clamp(Number.isFinite(v)?v:26,12,45)):[26,26,26,26]);
     const retainedBrakeTemperature=Array.isArray(this.brakeTemperature)?this.brakeTemperature.map(v=>clamp(Number.isFinite(v)?v:BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,900)):[BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE,BRAKE_AMBIENT_TEMPERATURE];
-    this.x=finite(x); this.z=finite(z); this.yaw=finite(yaw); this.yawRate=0; this.yawMoment=0; this.yawAcceleration=0;
+    this.x=finite(x); this.z=finite(z); this.yaw=finite(yaw); this.yawRate=0; this.yawMoment=0; this.yawAcceleration=0; this.countersteerYawAssistMoment=0;
     this.vx=0; this.vz=0; this.speed=0; this.rpm=this.config.idleRpm;
     this.gear=1; this.throttle=0; this.brake=0; this.brakeTarget=0; this.steer=0; this.steerTarget=0; this.reverse=false; this.neutral=false; this.gearOverride=null; this.autoSequential=true; this.launchControl=false; this._launchControlWasActive=false; this.launchControlReleaseTimer=0; this.launchControlTorqueFactor=1; this.clutchKick=false; this._clutchKickWasHeld=false; this.clutchKickPulse=0;
     this.lateralSpeed=0; this.slipAngle=0; this.drifting=false; this.driftGripBlend=1; this.airborne=false;
