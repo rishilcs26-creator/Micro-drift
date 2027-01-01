@@ -15,8 +15,8 @@ test('root segments follow sampled terrain and retain their host tree ground anc
  const p=createOpenWorldTreeRootPlan({trees,seed:4,maxSegments:2000,heightAt:height,maxSlope:.2});
  for(const s of p.segments){
   const tree=trees[s.treeIndex],a={x:s.x-s.dx*.5,y:s.y-s.dy*.5,z:s.z-s.dz*.5},b={x:s.x+s.dx*.5,y:s.y+s.dy*.5,z:s.z+s.dz*.5};
-  assert.ok(Math.abs(a.y-(height(a.x,a.z)+.035))<1e-7);
-  assert.ok(Math.abs(b.y-(height(b.x,b.z)+.025))<1e-7);
+  assert.ok(Math.abs(a.y-(height(a.x,a.z)+(s.segment===0?.035:.045)))<1e-7);
+  assert.ok(Math.abs(b.y-(height(b.x,b.z)+(s.segment===0?.045:.025)))<1e-7);
   assert.ok(Math.abs(s.y-(a.y+b.y)*.5)<1e-8);
   assert.ok(Math.abs(tree.x)<=4300);
  }
