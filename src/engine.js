@@ -2,7 +2,6 @@ import { forEachNearbyCollision } from './collisionSpatialGrid.js?v=static-colli
 import { sampleDriftRecoveryDamping } from './driftRecovery.js?v=adaptive-drift-recovery-1';
 import { distributeDynamicWheelLoads, calculateLoadSensitiveGrip } from './tireDynamics.js?v=weight-transfer-1';
 import {stepSuspensionLoadTransfer} from './suspensionLoadTransfer.js?v=build-318-transient-load-transfer-1';
-import {estimateSuspensionNormalLoads} from './suspensionNormalLoadObserver.js?v=build-323-suspension-force-load-observer-1';
 import {stepChassisAttitude} from './chassisAttitudeDynamics.js?v=build-321-attitude-dynamics-1';
 import { stepBrakeTemperature, brakeFadeFactor, BRAKE_AMBIENT_TEMPERATURE } from './brakeThermals.js?v=brake-thermal-1';
 import { distributeBrakeForces } from './brakeDistribution.js?v=brake-balance-2';
@@ -89,7 +88,7 @@ export class MacroDriftEngine {
     this.engineTemperature=0; this.engineCoolingFactor=1; this.engineCoolingFan=false; this.transmissionTemperature=0; this.transmissionCoolingFactor=1; this.transmissionOverheat=false; this.transmissionTorqueFactor=1; this.transmissionProtectionActive=false; this.clutchTemperature=22; this.clutchWear=0; this.clutchTorqueFactor=1; this.clutchThermalSeverity=0; this.clutchOverheat=false; this.thermalShiftSeverity=0; this.ambientTemperature=Number.isFinite(this.config.ambientTemperature)?clamp(this.config.ambientTemperature,-10,55):22; this.distance=0;
     this.collisionCount=0; this.collisionContactTimer=0; this.impactSpeed=0; this.lastImpact=0; this.damage=0; this.surface='rubber'; this.surfaceAt=null; this.wheelSurfaceMu=[1.08,1.08,1.08,1.08]; this.tireContactPatches=Array(4).fill(null).map(()=>sampleTireContactPatch()); this.tireTreadResponses=Array(4).fill(null).map(()=>sampleTireTreadResponse({pattern:this.config.tireTreadPattern})); this.suspensionAlignmentResponses=Array(4).fill(null).map(()=>sampleSuspensionAlignment()); this.suspensionGeometryResponses=Array(4).fill(null).map(()=>sampleSuspensionGeometry()); this.softGroundRutState=createSoftGroundRutState(); this.surfaceGripAverage=1.08; this.tireCondition=retainedTireCondition; this.tireTemperature=retainedTireTemperature; this.tireThermalGrip=[1,1,1,1]; this.tireStress=Array(4).fill(null).map(()=>({wheelSlipRatio:0,slipAngle:0,brake:0,longitudinalUtilisation:0})); this.wheelSlipAngles=[0,0,0,0]; this.wheelLateralForces=[0,0,0,0]; this.wheelTargetLateralForces=[0,0,0,0]; this.wheelLateralRelaxationResponse=[0,0,0,0]; this.wheelLateralUtilization=[0,0,0,0]; this.tireRelaxationError=0; this.wheelLongitudinalForces=[0,0,0,0]; this.wheelChassisLongitudinalForces=[0,0,0,0]; this.wheelChassisLateralForces=[0,0,0,0]; this.lateralYawMoment=0; this.tirePressure=retainedTirePressure; this.tireGripCoefficient=this.surfaceGripAverage*tireCompoundSpec(this.config.tireCompound).grip*this.tirePressure.reduce((sum,pressure)=>sum+tirePressureGripFactor(pressure),0)/4; this.brakeTemperature=retainedBrakeTemperature; this.brakeWheelForce=[0,0,0,0]; this.brakeWheelDemand=[0,0,0,0]; this.brakeWheelCapacity=[0,0,0,0]; this.brakeWheelLateralDemand=[0,0,0,0]; this.brakeThermalBiasAdjustment=0; this.brakeEffectiveBias=clamp(Number.isFinite(this.config.brakeBias)?this.config.brakeBias:.62,.4,.8); this.absPressureScale=[1,1,1,1]; this.brakeCoolingFactors=[1,1,1,1];
     // Wheel order: rear-left, front-left, rear-right, front-right.
-    this.suspension=this.#makeSuspension(); this.suspensionSpringLoadCorrections=[0,0,0,0]; this.bodyPitch=0; this.bodyRoll=0; this.bodyPitchRate=0; this.bodyRollRate=0; this.terrainPitch=0; this.terrainRoll=0; this.landingRecovery=0;
+    this.suspension=this.#makeSuspension(); this.bodyPitch=0; this.bodyRoll=0; this.bodyPitchRate=0; this.bodyRollRate=0; this.terrainPitch=0; this.terrainRoll=0; this.landingRecovery=0;
     return this.snapshot();
   }
 
@@ -443,15 +442,7 @@ export class MacroDriftEngine {
       :aerodynamicLoad.loads;
     const staticTravel=c.suspensionTravel*.42;
     const rideHeightSettings=c.suspensionRideHeight||{};
-    const expectedSuspensionGeometry=this.suspension.map((wheel,index)=>{
-      const geometry=sampleSuspensionGeometry({front:wheel.front,speed:this.speed,surface:wheel.surface||this.surface,frontRideHeight:rideHeightSettings.front??0,rearRideHeight:rideHeightSettings.rear??0,highSpeedLowering:rideHeightSettings.highSpeedLowering??.012,offRoadLift:rideHeightSettings.offRoadLift??.022,airborne:this.airborne});
-      this.suspensionGeometryResponses[index]=geometry;
-      return geometry;
-    });
-    const expectedSuspensionTravel=this.suspension.map((wheel,index)=>this.airborne?c.suspensionTravel*.12:clamp(staticTravel+expectedSuspensionGeometry[index].travelOffset+(brakeLoadTarget[index]-.25)*c.suspensionTravel*3.2,c.suspensionTravel*.12,c.suspensionTravel*.88));
-    const springLoadEstimate=estimateSuspensionNormalLoads(brakeLoadTarget,this.suspension,expectedSuspensionTravel,{springRate:c.suspensionSpringRate,dampingRate:c.suspensionDamping,gravity:9.81,maxCorrection:c.suspensionMaxNormalLoadCorrection??.12,airborne:this.airborne});
-    this.suspensionSpringLoadCorrections=[...springLoadEstimate.corrections];
-    const loadTransfer=stepSuspensionLoadTransfer(springLoadEstimate.shares,this.suspension.map(wheel=>wheel.dynamicLoad),dt,{timeConstant:c.suspensionLoadTransferTimeConstant??.012});
+    const loadTransfer=stepSuspensionLoadTransfer(brakeLoadTarget,this.suspension.map(wheel=>wheel.dynamicLoad),dt,{timeConstant:c.suspensionLoadTransferTimeConstant??.012});
     const dynamicLoads=loadTransfer.shares;
     this.suspensionLoadTransferError=loadTransfer.settlingError;
     this.aerodynamicDownforceLoad=aerodynamicLoad.loadFraction;
@@ -632,7 +623,8 @@ export class MacroDriftEngine {
       // loads the rear axle, braking loads the front, and cornering loads the
       // outside wheels. This keeps suspension travel and tyre load in agreement.
       const wheelLoad=Number.isFinite(wheel.dynamicLoad)?wheel.dynamicLoad:.25;
-      const geometry=expectedSuspensionGeometry[this.suspension.indexOf(wheel)];
+      const geometry=sampleSuspensionGeometry({front:wheel.front,speed:this.speed,surface:wheel.surface||this.surface,frontRideHeight:rideHeightSettings.front??0,rearRideHeight:rideHeightSettings.rear??0,highSpeedLowering:rideHeightSettings.highSpeedLowering??.012,offRoadLift:rideHeightSettings.offRoadLift??.022,airborne:this.airborne});
+      this.suspensionGeometryResponses[this.suspension.indexOf(wheel)]=geometry;
       const target=this.airborne?c.suspensionTravel*.12:clamp(staticTravel+geometry.travelOffset+(wheelLoad-.25)*c.suspensionTravel*3.2,c.suspensionTravel*.12,c.suspensionTravel*.88);
       // Compression and rebound use distinct damping: impacts are absorbed
       // firmly, while the suspension extends more freely to keep the tyres planted.
@@ -669,7 +661,7 @@ export class MacroDriftEngine {
     const values={
       x:this.x,z:this.z,yaw:this.yaw,yawRate:this.yawRate??0,yawMoment:this.yawMoment??0,yawAcceleration:this.yawAcceleration??0,countersteerYawAssistMoment:this.countersteerYawAssistMoment??0,vx:this.vx,vz:this.vz,
       height:this.height,verticalVelocity:this.verticalVelocity,grounded:this.grounded,airborne:this.airborne,landingImpact:this.landingImpact,landingRecovery:this.landingRecovery,rampLaunches:this.rampLaunches,stuntScore:this.stuntScoring.snapshot(),
-      speed:this.speed,speedKmh:this.speed*3.6,aerodynamicDownforceLoad:this.aerodynamicDownforceLoad??0,suspensionLoadTransferError:this.suspensionLoadTransferError??0,suspensionSpringLoadCorrections:Object.freeze([...(this.suspensionSpringLoadCorrections||[0,0,0,0])]),steeringSpeedScale:this.steeringSpeedScale??1,countersteerAssist:this.countersteerAssist??1,lateralGripUtilization:this.lateralGripUtilization??0,lateralTireForce:this.lateralTireForce??0,combinedSlipUtilization:this.combinedSlipUtilization??0,combinedSlipLateralCapacity:this.combinedSlipLateralCapacity??0,rpm:this.rpm,idleRpm:this.config.idleRpm,redlineRpm:this.config.redlineRpm,gear:this.gear,
+      speed:this.speed,speedKmh:this.speed*3.6,aerodynamicDownforceLoad:this.aerodynamicDownforceLoad??0,suspensionLoadTransferError:this.suspensionLoadTransferError??0,steeringSpeedScale:this.steeringSpeedScale??1,countersteerAssist:this.countersteerAssist??1,lateralGripUtilization:this.lateralGripUtilization??0,lateralTireForce:this.lateralTireForce??0,combinedSlipUtilization:this.combinedSlipUtilization??0,combinedSlipLateralCapacity:this.combinedSlipLateralCapacity??0,rpm:this.rpm,idleRpm:this.config.idleRpm,redlineRpm:this.config.redlineRpm,gear:this.gear,
       throttle:this.throttle,brake:this.brake,steer:this.steer,reverse:this.reverse,neutral:this.neutral,handbrake:this.handbrake,
       lateralSpeed:this.lateralSpeed,slipAngle:this.slipAngle,
       drifting:this.drifting,boostCharge:this.boostCharge,
