@@ -51,6 +51,7 @@ export const ENGINE_CONFIG=Object.freeze({
   collisionRadius:.68, wallRestitution:.22, collisionFriction:.82,
   suspensionTravel:.16, suspensionSpringRate:42, suspensionDamping:5.2,
   suspensionCompressionDamping:6.1, suspensionReboundDamping:4.7, suspensionFrontAntiRollStrength:8, suspensionRearAntiRollStrength:6,
+  chassisPitchNaturalFrequency:7, chassisRollNaturalFrequency:7, chassisPitchLimit:.22, chassisRollLimit:.22, chassisAttitudeRateLimit:2.5,
   tireCorneringStiffness:6, tireLoadSensitivity:.11,
   tireTreadPattern:'allTerrain',
   suspensionAlignment:Object.freeze({frontCamber:-1.2,rearCamber:-.8,frontToe:.04,rearToe:.02,camberGain:1.1}),
