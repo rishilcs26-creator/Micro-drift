@@ -211,7 +211,7 @@ import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v
 import { createMountainCliffTransitionPlan } from './openWorldMountainCliffTransitions.js?v=mountain-cliff-transitions-1';
 import { createOpenWorldMountainCliffColliders } from './openWorldMountainCliffCollision.js?v=build-480-mountain-cliff-collision-1';
 import { createOpenWorldRoadsideColliders } from './openWorldRoadsideCollision.js?v=build-481-roadside-infrastructure-collisions-2';
-import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=build-335-mountain-ecotone-blending-1';
+import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=build-336-roadside-forest-ecotones-1';
 import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mountain-road-meadow-clearance-1';
 import { createMountainStreamPlan, auditMountainStreamFlow } from './openWorldMountainStreams.js?v=mountain-road-stream-crossings-1';
 import { createMountainStreamCrossingPlan } from './openWorldMountainStreamCrossings.js?v=build-308-stone-arch-stream-crossings-1';
@@ -1967,7 +1967,7 @@ function buildWorld() {
     // Each vegetation family uses one instanced batch; all foliage remains shadow-free on mobile.
     const mountainRoadIndex=createRoadEnvelopeIndex(trackData.roads,{cellSize:128,margin:64});
     const mountainEcologyProfile=getOpenWorldMountainEcologyProfile(map.id);
-    const ecologyPlan=createMountainEcologyPlan({terrain:mountainBelt.positions,roads:trackData.roads,roadIndex:mountainRoadIndex,roadClearance:16,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+2401,coniferCount:mountainEcologyProfile.coniferCount,broadleafCount:mountainEcologyProfile.broadleafCount,scrubCount:mountainEcologyProfile.scrubCount,minSlope:0,maxSlope:34});
+    const ecologyPlan=createMountainEcologyPlan({terrain:mountainBelt.positions,roads:trackData.roads,roadIndex:mountainRoadIndex,roadClearance:16,roadEdgeFadeDistance:140,roadEdgeMinimumDensity:.2,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+2401,coniferCount:mountainEcologyProfile.coniferCount,broadleafCount:mountainEcologyProfile.broadleafCount,scrubCount:mountainEcologyProfile.scrubCount,minSlope:0,maxSlope:34});
     const ecologyTransform=new THREE.Object3D();
     const ecologyGeometries={
       coniferTrunk:new THREE.CylinderGeometry(.22,.38,4.8,5),coniferCanopy:new THREE.ConeGeometry(2.9,9.2,6),
