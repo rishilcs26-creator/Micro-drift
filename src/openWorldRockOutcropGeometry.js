@@ -1,4 +1,6 @@
 // Shared stratified, faceted rock mesh data for instanced open-world outcrops.
+// Upper bound includes the largest lobe, angular warp and profile radius.
+export const OPEN_WORLD_ROCK_OUTCROP_MAX_RADIAL_EXTENT=1.16;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const hash=(n)=>{n=Math.imul(n^(n>>>16),0x7feb352d);n=Math.imul(n^(n>>>15),0x846ca68b);return (n^(n>>>16))>>>0;};
 const unit=n=>(hash(n)>>>0)/4294967296;
