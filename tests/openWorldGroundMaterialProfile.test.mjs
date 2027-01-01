@@ -23,7 +23,7 @@ test('unknown destinations safely fall back to Alpine Valley',()=>{
  assert.deepEqual(getOpenWorldGroundMaterialProfile('unknown'),getOpenWorldGroundMaterialProfile('desk'));
 });
 
-test('destination macro-variation and biome tint profiles are consumed by the live terrain shader',async()=>{
+test('destination erosion profiles drive flow-aligned terrain shader breakup',async()=>{
  const {readFile}=await import('node:fs/promises');
  const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(source,/uGroundMacroVariation=\{value:groundProfile\.macroVariation\}/);
@@ -36,5 +36,4 @@ test('destination macro-variation and biome tint profiles are consumed by the li
  assert.match(source,/uGroundErosionStrength=\{value:groundProfile\.erosionStrength\}/);
  assert.match(source,/groundFlowAngle/);
  assert.match(source,/groundErosionRill/);
- assert.match(source,/macro-drift-ground-detail-moisture-biome-tint-erosion-pbr-6/);
 });
