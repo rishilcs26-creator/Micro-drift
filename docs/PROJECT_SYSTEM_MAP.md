@@ -1,3 +1,12 @@
+## Build 308: mountain stream road-crossing arch culverts
+
+- Adds a deterministic crossing planner for the existing four routed mountain streams and regional road descriptors. It locates transverse stream/road centreline intersections, rejects road-parallel routes, deduplicates adjacent road-segment hits, and enforces a hard crossing budget.
+- Generates a continuous stone arch-barrel mesh at accepted crossings. The arch opening spans the stream bed, while the barrel is extruded along the watercourse through the road corridor. The arch crown is clamped below the road datum and crossings are rejected when the sampled water surface cannot retain the required vertical clearance; no forced or visually plausible-but-blocked opening is emitted.
+- Runtime builds one combined vertex/index mesh per map and records accepted, rejected-clearance and candidate counts. Existing stream flow audit and road-clearance logic remain authoritative. The structure is visual-only beneath the road surface; it adds no new player collision bodies, no test-car simulation, no terrain-elevation edits and no vehicle-physics changes.
+- Regression covers transverse intersection detection, arch topology and index bounds, stream/bank span, under-deck crown clearance, insufficient-water-clearance rejection, parallel/non-intersecting rejection, adjacent segment deduplication, deterministic budgets and malformed inputs.
+- Research basis: Génevaux et al., *Terrain Generation Using Procedural Models Based on Hydrology* (2013), https://doi.org/10.1145/2461912.2461996; Grenier, *Real-time Terrain Enhancement with Controlled Procedural Patterns* (2023), https://onlinelibrary.wiley.com/doi/full/10.1111/cgf.14992. The implementation follows the project's existing downhill stream network and road safety envelopes rather than introducing an independent water simulation.
+- Target-PC visual inspection and GPU profiling remain outstanding; no performance claim is made.
+
 ## Build 307: terrain-following culvert scour channels
 
 - Added a bounded scour-channel planner for the downstream side of existing cross-road culverts. Each culvert mouth seeds a channel ribbon whose direction is derived from finite-difference terrain gradients and blended with the outward-from-road direction so channels do not turn back beneath the carriageway.
