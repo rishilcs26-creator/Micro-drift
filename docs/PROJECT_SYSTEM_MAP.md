@@ -3230,3 +3230,9 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Automatic gearbox mode no longer treats a stale manual reverse-gear value as an active reverse command.
 - Deterministic unit coverage checks the deadzone, progressive left/right steering, forward/reverse demand, diagonal bounds and automatic/manual gear interaction.
 - This is a code-level control correction; real-device iOS touch validation and target-PC driving verification are still required.
+
+## Runtime collision correction — tree trunk visual parity
+
+- Tree collision circles now use the active destination tree species' rendered trunk bottom radius, multiplied by the same per-tree scale used by the trunk InstancedMesh. The previous fixed `0.72` radius could exceed the visible trunk footprint for several destination species and produce apparent invisible impacts.
+- The collision factory default now matches the default desk-map trunk profile. Runtime wiring computes the species profile before creating tree colliders and passes its exact bottom radius.
+- Regression coverage checks the destination profile range, per-tree scale, and runtime wiring order. This narrows tree collision proxies only; it does not claim all invisible-collider causes are resolved. Other scenery, architecture, LOD visibility, and map lifecycle still require separate parity checks.

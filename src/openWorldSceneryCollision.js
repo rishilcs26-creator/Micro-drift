@@ -1,6 +1,6 @@
 // Static collision proxies for full-scale open-world scenery.
 const finite=(value)=>Number.isFinite(value);
-export function createOpenWorldSceneryColliders({trees=[],buildings=[],rocks=[],treeRadius=.72,wallRadius=.58,rockRadiusScale=.72,buildingFoundationMargin=.9}={}){
+export function createOpenWorldSceneryColliders({trees=[],buildings=[],rocks=[],treeRadius=.5,wallRadius=.58,rockRadiusScale=.72,buildingFoundationMargin=.9}={}){
  if(!Array.isArray(trees)||!Array.isArray(buildings)||!Array.isArray(rocks))throw new TypeError('Scenery trees, buildings and rocks must be arrays');
  if(!finite(treeRadius)||treeRadius<=0||!finite(wallRadius)||wallRadius<=0||!finite(rockRadiusScale)||rockRadiusScale<=0||!finite(buildingFoundationMargin)||buildingFoundationMargin<0)throw new RangeError('Scenery collider radii must be positive finite numbers');
  const circles=[],segments=[];
