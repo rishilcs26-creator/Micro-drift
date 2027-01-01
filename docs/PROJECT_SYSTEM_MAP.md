@@ -1,3 +1,9 @@
+## Build 373: farmstead barn facade detail
+
+- Adds a recognizable double sliding barn-door facade kit to eligible farmsteads, with vertical timber planks, heavy door framing, paired wall lanterns and a high louvered loft vent.
+- Facade details inherit building orientation and use terrain-sampled placement with shared materials and the existing static box batching path. Decorative only; no collision, road, traffic or vehicle handling changes.
+- Regression tests cover deterministic farmstead filtering, door/vent dimensions, orientation, caps, malformed records and runtime integration. Target-PC visual inspection and frame-time profiling remain outstanding.
+
 ## Build 371: farmstead hay storage
 
 - Adds compact outdoor hay-bale storage to eligible farmsteads: two bounded stacks per farmstead, with multiple bale rows and raised compact storage pads.
