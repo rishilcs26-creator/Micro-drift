@@ -32,7 +32,7 @@ test('main builds bounded far-density proxies from the original instanced batch 
  const {readFile}=await import('node:fs/promises');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/createOpenWorldInstanceLodPlan\(mesh\.count/);
- assert.match(main,/new THREE\.InstancedMesh\(mesh\.geometry,mesh\.material,indices\.length\)/);
+ assert.match(main,/new THREE\.InstancedMesh\(proxyGeometry\|\|mesh\.geometry,mesh\.material,indices\.length\)/);
  assert.match(main,/mesh\.getMatrixAt\(sourceIndex,matrix\);proxyMesh\.setMatrixAt\(index,matrix\)/);
  assert.match(main,/mesh\.getColorAt\(sourceIndex,color\);proxyMesh\.setColorAt\(index,color\)/);
  assert.match(main,/proxyMesh\.computeBoundingSphere\(\)/);

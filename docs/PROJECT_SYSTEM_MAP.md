@@ -2438,3 +2438,26 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Each terrain chunk now carries a per-vertex height target representing the exact piecewise-linear surface of its next-coarser power-of-two grid. The target follows the same coarse-cell diagonal as the generated triangle indices; skirt targets preserve skirt depth.
 - The shared natural-ground material morphs vertex heights in the GPU vertex shader. Each chunk derives its morph factor from player-relative distance and the existing hysteresis band, so fine chunks reach the coarser silhouette before replacement and promoted chunks refine continuously without per-frame CPU vertex rebuilding.
 - Morph-target buffers are included in geometry memory budgeting. Terrain elevations, source height sampling, road surfaces, collision, and player wheel-contact logic remain unchanged. Regression verifies finite morph targets, exact coarse-triangle interpolation, skirt depth, and buffer accounting. Target-PC visual inspection and GPU profiling remain required.
+
+## Build 290: continuous terrain LOD coarse-normal morphing
+
+- Added coarse-target normal buffers alongside the existing coarse-height targets. Fine-to-coarse terrain morphing now blends both vertex elevation and normals toward the same parent-triangle interpolation, reducing lighting discontinuities during geomorph transitions.
+- Terrain LOD meshes use a dedicated cloned ground material so terrain-only shader attributes do not leak into roadside earthwork materials. Coarse-normal buffers are included in geometry memory and runtime integrity telemetry.
+- Regression covers normalized surface/skirt targets, morph interpolation, shared-edge convergence and byte accounting. Target-PC visual inspection and GPU profiling remain outstanding.
+
+## Build 291: slope-aware terrain-conforming tree placement
+
+- Forest candidate placement now samples the authoritative terrain height and four surrounding points, derives local slope, and rejects candidates on steep or invalid terrain.
+- Accepted tree records retain their sampled ground elevation and slope diagnostics; runtime trunk placement uses the captured elevation. Deterministic distribution, road/district clearances, spacing and instanced batching remain intact.
+- Regression covers sampled height/slope, steep-slope rejection, invalid samples and configuration validation. Target-PC visual and density inspection remain outstanding.
+
+## Build 292: shared terrain datum for tree transforms
+
+- Tree species grouping now preserves each tree's sampled ground elevation. Both trunk and canopy transforms use this same captured datum, eliminating a second terrain sample and preventing vertical disagreement between the two parts.
+- Regression verifies datum preservation, finite fallback for legacy records, and absence of redundant canopy resampling. Forest distribution, silhouettes, wind and physics remain unchanged.
+
+## Build 293: low-poly far-field vegetation geometry LOD
+
+- Existing hysteretic far-density proxies for tree trunks and canopies now use separate, lower-tessellation geometry instead of reusing the near-field meshes. Species silhouettes are preserved with compact cone, sphere and icosahedron proxy profiles; far-field instance reduction remains deterministic and spatially distributed.
+- Near-field meshes, tree placement and shared terrain datum, foliage wind, road clearances, collision and player physics are unchanged. Proxy geometry is only activated by the existing distance-based visibility transition; both representations are hidden outside the cell visibility range.
+- Regression covers all canopy silhouette profiles, bounded dimensions, low-poly trunk tessellation, invalid configuration and runtime wiring. Target-PC visual transition inspection and GPU profiling remain outstanding.
