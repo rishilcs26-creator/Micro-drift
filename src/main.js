@@ -203,6 +203,7 @@ import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=mount
 import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mountain-road-meadow-clearance-1';
 import { createMountainStreamPlan, auditMountainStreamFlow } from './openWorldMountainStreams.js?v=mountain-road-stream-crossings-1';
 import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=build-277-terrain-conforming-stream-banks-1';
+import { createMountainRiparianPlan } from './openWorldMountainRiparian.js?v=build-281-riparian-streamside-ecology-1';
 import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?v=build-276-terrain-conforming-banks-1';
 import { createMountainPoolWetRockPlan } from './openWorldMountainWetRocks.js?v=build-278-terrain-conforming-wet-rocks-1';
 import { createMountainWaterfallSprayPlan } from './openWorldWaterfallSpray.js?v=waterfall-spray-1';
@@ -1808,6 +1809,22 @@ function buildWorld() {
       streamStones.name='open-world-mountain-stream-rounded-stones-'+cell.key;streamStones.castShadow=false;streamStones.receiveShadow=false;
       cell.items.forEach((stone,index)=>{streamStoneTransform.position.set(stone.x,stone.y+stone.scale*.28,stone.z);streamStoneTransform.rotation.set(.12,stone.rotation,.08);streamStoneTransform.scale.set(stone.scale*1.15,stone.scale*.62,stone.scale*.88);streamStoneTransform.updateMatrix();streamStones.setMatrixAt(index,streamStoneTransform.matrix);});
       streamStones.instanceMatrix.needsUpdate=true;streamStones.computeBoundingSphere();addOpenWorldVegetationBatch(streamStones,cell,{enterDistance:2500});
+    });
+    // Riparian sedges and low shrubs form clustered, terrain-conforming streamside bands.
+    // Their placement is slope-aware and stays outside the shared road safety envelope.
+    const riparianPlan=createMountainRiparianPlan({paths:streamPlan.paths,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+8849,terrainHeightAt:(x,z)=>typeof getOpenWorldRuntimeState().terrainHeightSampler==='function'?getOpenWorldRuntimeState().terrainHeightSampler(x,z):NaN,roadIndex:mountainRoadIndex,reedCount:260,shrubCount:100,bankOffset:2.4,maxSlope:30,roadClearance:14});
+    const riparianTransform=new THREE.Object3D();
+    const riparianReedGeometry=new THREE.ConeGeometry(.085,.95,4),riparianShrubGeometry=new THREE.IcosahedronGeometry(.48,1);
+    const riparianReedMaterial=mat(0x71845b,.98,0),riparianShrubMaterial=mat(0x526c49,.96,0);
+    partitionOpenWorldInstances(riparianPlan.reeds,{cellSize:500}).forEach(cell=>{
+      const mesh=new THREE.InstancedMesh(riparianReedGeometry,riparianReedMaterial,cell.items.length);mesh.name='open-world-mountain-riparian-sedges-'+cell.key;mesh.castShadow=false;mesh.receiveShadow=false;
+      cell.items.forEach((plant,index)=>{riparianTransform.position.set(plant.x,plant.y+.48*plant.scale,plant.z);riparianTransform.rotation.set(.08,plant.rotation,.04);riparianTransform.scale.set(plant.scale,plant.scale,plant.scale);riparianTransform.updateMatrix();mesh.setMatrixAt(index,riparianTransform.matrix);});
+      mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:1650});
+    });
+    partitionOpenWorldInstances(riparianPlan.shrubs,{cellSize:500}).forEach(cell=>{
+      const mesh=new THREE.InstancedMesh(riparianShrubGeometry,riparianShrubMaterial,cell.items.length);mesh.name='open-world-mountain-riparian-shrubs-'+cell.key;mesh.castShadow=false;mesh.receiveShadow=false;
+      cell.items.forEach((plant,index)=>{riparianTransform.position.set(plant.x,plant.y+.28*plant.scale,plant.z);riparianTransform.rotation.set(0,plant.rotation,0);riparianTransform.scale.set(plant.scale,plant.scale*.72,plant.scale);riparianTransform.updateMatrix();mesh.setMatrixAt(index,riparianTransform.matrix);});
+      mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:1850});
     });
     // Natural pools widen the quiet low points of each mountain stream.
     // Pool water and shore shelves are each combined into one lightweight mesh.
