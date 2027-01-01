@@ -153,6 +153,7 @@ import { createOpenWorldSettlementStreetscape } from './openWorldSettlementStree
 import { createOpenWorldSettlementLightingPlan } from './openWorldSettlementLighting.js?v=build-353-settlement-lighting-1';
 import { createOpenWorldSettlementFurniturePlan } from './openWorldSettlementFurniture.js?v=build-354-settlement-furniture-1';
 import { createOpenWorldSettlementBusShelterPlan } from './openWorldSettlementBusShelters.js?v=build-374-settlement-bus-shelters-1';
+import { createOpenWorldCrosswalkAccessibilityPlan } from './openWorldCrosswalkAccessibility.js?v=build-375-crosswalk-accessibility-1';
 import { createOpenWorldSettlementDrainagePlan } from './openWorldSettlementDrainage.js?v=build-356-settlement-drainage-1';
 import { createOpenWorldSettlementParkingPlan } from './openWorldSettlementParking.js?v=build-357-settlement-curbside-parking-1';
 import { createOpenWorldSettlementMarketStallPlan } from './openWorldSettlementMarketStalls.js?v=build-359-settlement-market-stalls-1';
@@ -2656,6 +2657,22 @@ function buildWorld() {
       addBox(scene,stripe.width,stripe.height,stripe.length,settlementCrosswalkMaterial,
         stripe.x,(Number.isFinite(ground)?ground:0)+.025,stripe.z,0,stripe.yaw,0);
     }
+    const crosswalkAccessibility=createOpenWorldCrosswalkAccessibilityPlan(settlementStreetscape.crosswalks);
+    const crosswalkRampMaterial=mat(0x85847c,.92,0),crosswalkTactileMaterial=mat(0xd4a94d,.86,0);
+    for(const ramp of crosswalkAccessibility.ramps){
+      const ground=sampleOpenWorldGroundHeight(ramp.x,ramp.z);
+      addBox(scene,ramp.width,ramp.height,ramp.depth,crosswalkRampMaterial,
+        ramp.x,(Number.isFinite(ground)?ground:0)+ramp.height*.5,ramp.z,0,ramp.yaw,0);
+    }
+    for(const strip of crosswalkAccessibility.tactileStrips){
+      const ground=sampleOpenWorldGroundHeight(strip.x,strip.z);
+      addBox(scene,strip.width,strip.height,strip.depth,crosswalkTactileMaterial,
+        strip.x,(Number.isFinite(ground)?ground:0)+.11,strip.z,0,strip.yaw,0);
+    }
+    getOpenWorldRuntimeState().crosswalkAccessibilityReport={
+      crossingCount:crosswalkAccessibility.crossingCount,rampCount:crosswalkAccessibility.rampCount,
+      tactileStripCount:crosswalkAccessibility.tactileStripCount,truncated:crosswalkAccessibility.truncated
+    };
     getOpenWorldRuntimeState().settlementStreetscapeReport={
       sidewalkCount:settlementStreetscape.sidewalkCount,
       curbCount:settlementStreetscape.curbCount,
