@@ -1,3 +1,10 @@
+## Build 349: slope- and altitude-driven mountain surface geology
+
+- Adds a deterministic per-vertex material blend to the continuous mountain belt. The rock layer increases on steep facets and at higher elevations, while gentler lower terrain retains the destination's base mountain colour.
+- Computes area-weighted normals from the exact indexed terrain topology and emits a linear-colour vertex buffer; no extra terrain mesh, texture download, shader pass or draw call is introduced. The existing destination-specific mountain and rock palette remains authoritative.
+- Wires the layer buffer into the live mountain mesh using vertex colours and keeps the existing terrain geometry, topology, bounds, road cuts and collision systems unchanged.
+- Regression coverage checks flat-versus-steep response, high-altitude exposure, deterministic bounded colours and malformed topology. Visual tuning and GPU profiling on target PC hardware remain outstanding.
+
 ## Build 348: slope-aware mountain geology contact
 
 - Changes cliff-toe, talus-apron and exposed rock-strata base offsets from vertical-only lifts to small offsets along the exact rendered terrain-facet normal. This keeps geology seated on inclined facets instead of creating avoidable sideways penetration or hovering on steep slopes.
