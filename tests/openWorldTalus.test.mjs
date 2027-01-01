@@ -30,3 +30,8 @@ test('main scene renders talus fragments through shared streamed instancing',asy
  assert.match(main,/createOpenWorldTalusPlan/);assert.match(main,/new THREE\.InstancedMesh\(facetedGeometry,geologyMaterial/);
  assert.match(main,/open-world-roadside-talus-/);assert.match(main,/addOpenWorldVegetationBatch\(talusMesh,cell/);
 });
+
+
+test('talus fragments store normalized terrain contact normals',()=>{const heightAt=(x,z)=>.12*x-.07*z,plan=createOpenWorldTalusPlan({rocks,roads,districts,heightAt,maxSlope:.9});assert.ok(plan.count>0);for(const stone of plan.stones){assert.ok([stone.normalX,stone.normalY,stone.normalZ].every(Number.isFinite));assert.ok(Math.abs(Math.hypot(stone.normalX,stone.normalY,stone.normalZ)-1)<1e-12);assert.ok(stone.normalX<0&&stone.normalY>0&&stone.normalZ>0);}});
+test('flat or unavailable terrain callbacks retain upright talus frames',()=>{for(const heightAt of [()=>4,null]){const plan=createOpenWorldTalusPlan({rocks,roads,districts,heightAt});assert.ok(plan.count>0);for(const stone of plan.stones)assert.deepEqual([stone.normalX,stone.normalY,stone.normalZ],[0,1,0]);}});
+test('main scene aligns streamed talus instances to stored terrain normals',async()=>{const {readFile}=await import('node:fs/promises');const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/talusNormal\.set\(stone\.normalX,stone\.normalY,stone\.normalZ\)/);assert.match(main,/treeTransform\.quaternion\.setFromUnitVectors\(grassUp,talusNormal\)/);assert.match(main,/treeTransform\.rotateY\(stone\.rotation\)/);});
