@@ -1,3 +1,13 @@
+## Build 320: transient lateral tyre-force relaxation
+
+- Adds independent per-corner first-order lateral-force lag between the steady-state progressive tyre-force target and the force applied to the chassis. Each wheel retains its own previous lateral force and advances toward its current target using the exact exponential response (F_{y,n+1}=F_{y,n}+(F_{y,ss}-F_{y,n})(1-e^{-\Delta t/\tau})).
+- Uses the rolling-distance relaxation relationship \(\tau=L_{rel}/|V_x|\), with a bounded minimum transport speed to avoid the classical model's low-speed singularity. Default relaxation length is 0.35 m and remains a game-tuning parameter, not a measured value for the supplied tyre asset.
+- Clamps prior and lagged force to the current corner's remaining combined-slip capacity before chassis projection. A wheel that becomes airborne or loses all grip therefore sheds contact force immediately instead of transiently exceeding its new friction limit.
+- The relaxed force—not the instantaneous target—feeds chassis lateral/longitudinal projection and tyre yaw moment. Engine snapshots expose each corner's target force, applied force, response fraction and maximum settling error.
+- Tests cover exact exponential response, speed/reverse dependence, low-speed floor, zero-step state, grip-limit clamping, monotonic convergence, per-corner integration and immediate contact/grip loss.
+- Research basis: Rajamani, *Vehicle Dynamics and Control*, 2nd ed., §13.11, first-order lateral force lag and \(\tau=L_{rel}/|V_x|\); Chalmers, *Vehicle Dynamics Compendium*, §2.4.3.4, relaxation distance and low-speed caveats; Maurice, Berzeri & Pacejka (1999), *Pragmatic Tyre Model for Short Wavelength Side Slip Variations*, *Vehicle System Dynamics* 31(2), 65–94, DOI 10.1076/vesd.31.2.65.2096. The first-order model is a practical approximation; experimental tyre forces may exhibit higher-order underdamped behaviour.
+- Longitudinal tyre-force relaxation, aligning-moment dynamics and measured per-compound relaxation lengths are not implemented in this milestone. Target-PC calibration remains required. No map content, original vehicle GLBs, wheel geometry or production QA fleet changes.
+
 ## Build 319: full four-wheel contact-force vectors
 
 - Extends the four-corner tyre solver to resolve each wheel's local longitudinal and lateral force into chassis-frame longitudinal/lateral components. Front-wheel braking force is rotated into chassis axes; rear drive force remains aligned with the chassis.

@@ -76,8 +76,9 @@ test('engine snapshot exposes live four-corner lateral tyre telemetry',()=>{
  const engine=new MacroDriftEngine();
  for(let i=0;i<120;i++)engine.step(1/60,{throttle:.65,brake:0,steer:.28,surface:'asphalt'});
  const snapshot=engine.snapshot();
- for(const key of ['wheelSlipAngles','wheelLateralForces','wheelLateralUtilization'])assert.equal(snapshot[key].length,4);
- for(const key of ['wheelSlipAngles','wheelLateralForces','wheelLateralUtilization'])for(const value of snapshot[key])assert.ok(Number.isFinite(value));
+ for(const key of ['wheelSlipAngles','wheelLateralForces','wheelLateralUtilization','wheelTargetLateralForces','wheelLateralRelaxationResponse'])assert.equal(snapshot[key].length,4);
+ for(const key of ['wheelSlipAngles','wheelLateralForces','wheelLateralUtilization','wheelTargetLateralForces','wheelLateralRelaxationResponse'])for(const value of snapshot[key])assert.ok(Number.isFinite(value));
+ assert.ok(Number.isFinite(snapshot.tireRelaxationError));
  assert.ok(Number.isFinite(snapshot.lateralYawMoment));
  assert.ok(snapshot.wheelSlipAngles.some(value=>Math.abs(value)>1e-6));
 });
@@ -116,4 +117,28 @@ test('engine exposes four per-wheel force vectors after braking and steering int
  for(const key of ['wheelLongitudinalForces','wheelChassisLongitudinalForces','wheelChassisLateralForces'])assert.equal(snapshot[key].length,4);
  for(const key of ['wheelLongitudinalForces','wheelChassisLongitudinalForces','wheelChassisLateralForces'])for(const value of snapshot[key])assert.ok(Number.isFinite(value));
  assert.ok(Number.isFinite(snapshot.yawMoment));
+});
+
+test('per-corner lateral forces build transiently toward the steady-state target',()=>{
+ const target=calculateFourWheelLateralForces({...base,lateralSpeed:4});
+ const first=calculateFourWheelLateralForces({...base,lateralSpeed:4,previousLateralForces:[0,0,0,0],dt:1/120,relaxationLength:.35});
+ assert.ok(Math.abs(first.wheelLateralForces[0])<Math.abs(target.wheelLateralForces[0]));
+ assert.ok(first.relaxationError>0);
+ let state=[0,0,0,0],result;
+ for(let i=0;i<900;i++){
+  result=calculateFourWheelLateralForces({...base,lateralSpeed:4,previousLateralForces:state,dt:1/120,relaxationLength:.35});
+  state=[...result.wheelLateralForces];
+ }
+ target.wheelLateralForces.forEach((value,index)=>assert.ok(Math.abs(state[index]-value)<1e-8));
+});
+
+test('transient lateral force is immediately clamped when a corner loses contact grip',()=>{
+ const result=calculateFourWheelLateralForces({
+  ...base,lateralSpeed:5,previousLateralForces:[2,2,2,2],
+  wheelLateralCapacities:[0,.5,0,.5],dt:1/120
+ });
+ assert.equal(result.wheelLateralForces[0],0);
+ assert.equal(result.wheelLateralForces[2],0);
+ assert.ok(Math.abs(result.wheelLateralForces[1])<=.5);
+ assert.ok(Math.abs(result.wheelLateralForces[3])<=.5);
 });

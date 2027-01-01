@@ -1,4 +1,5 @@
 import {calculateProgressiveLateralForce} from './lateralTireForces.js';
+import {stepLateralTireForceRelaxation} from './tireRelaxation.js';
 
 const finite=(value,fallback)=>Number.isFinite(value)?value:fallback;
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
@@ -9,6 +10,7 @@ export function calculateFourWheelLateralForces({
  longitudinalSpeed=0,lateralSpeed=0,yawRate=0,steerAngle=0,
  wheelbase=1.35,trackWidth=.96,mass=1.15,corneringStiffness=6,
  wheelLoads=[.25,.25,.25,.25],wheelLateralCapacities=[],wheelLongitudinalForces=[],
+ previousLateralForces=null,dt=1/120,relaxationLength=.35,minimumRelaxationSpeed=3,
  gravity=9.81,airborne=false
 }={}){
  const longitudinal=clamp(finite(longitudinalSpeed,0),-150,150);
@@ -42,13 +44,19 @@ export function calculateFourWheelLateralForces({
    mass:wheelMass,corneringStiffness:stiffness,effectiveMu,gravity:g
   });
   const wheelLongitudinalForce=finite(wheelLongitudinalForces?.[index],0);
-  const chassisLongitudinalForce=wheelLongitudinalForce*Math.cos(corner.steer)-result.force*Math.sin(corner.steer);
-  const chassisLateralForce=wheelLongitudinalForce*Math.sin(corner.steer)+result.force*Math.cos(corner.steer);
+  const targetLateralForce=result.force;
+  const relaxed=Array.isArray(previousLateralForces)&&previousLateralForces.length===4
+   ?stepLateralTireForceRelaxation(previousLateralForces[index],targetLateralForce,localLongitudinal,dt,{relaxationLength,minimumTransportSpeed:minimumRelaxationSpeed,maxForce:capacity})
+   :{force:targetLateralForce,response:1,timeConstant:0};
+  const appliedLateralForce=relaxed.force;
+  const chassisLongitudinalForce=wheelLongitudinalForce*Math.cos(corner.steer)-appliedLateralForce*Math.sin(corner.steer);
+  const chassisLateralForce=wheelLongitudinalForce*Math.sin(corner.steer)+appliedLateralForce*Math.cos(corner.steer);
   const slipAngle=-Math.atan2(localLateral,Math.max(.5,Math.abs(localLongitudinal)));
   return Object.freeze({
    name:corner.name,load:loadShare,localLongitudinalSpeed:localLongitudinal,
-   localLateralSpeed:localLateral,slipAngle,localLateralForce:result.force,
-   wheelLongitudinalForce,chassisLongitudinalForce,chassisLateralForce,gripLimit:capacity,utilization:result.utilization,
+   localLateralSpeed:localLateral,slipAngle,localLateralForce:appliedLateralForce,targetLateralForce,
+   wheelLongitudinalForce,chassisLongitudinalForce,chassisLateralForce,gripLimit:capacity,
+   utilization:capacity>1e-9?clamp(Math.abs(appliedLateralForce)/capacity,0,1):0,relaxationResponse:relaxed.response,timeConstant:relaxed.timeConstant,
    yawMoment:-(corner.longitudinal*chassisLateralForce-corner.lateral*chassisLongitudinalForce)
   });
  });
@@ -56,11 +64,14 @@ export function calculateFourWheelLateralForces({
  const chassisLongitudinalForce=wheels.reduce((sum,wheel)=>sum+wheel.chassisLongitudinalForce,0);
  const longitudinalForceCorrection=wheels.reduce((sum,wheel)=>sum+wheel.chassisLongitudinalForce-wheel.wheelLongitudinalForce,0);
  const yawMoment=wheels.reduce((sum,wheel)=>sum+wheel.yawMoment,0);
+ const relaxationError=Math.max(0,...wheels.map(wheel=>Math.abs(wheel.targetLateralForce-wheel.localLateralForce)));
  return Object.freeze({
-  lateralForce,chassisLongitudinalForce,longitudinalForceCorrection,yawMoment,
+  lateralForce,chassisLongitudinalForce,longitudinalForceCorrection,yawMoment,relaxationError,
   wheels:Object.freeze(wheels),
   wheelSlipAngles:Object.freeze(wheels.map(wheel=>wheel.slipAngle)),
   wheelLateralForces:Object.freeze(wheels.map(wheel=>wheel.localLateralForce)),
+  wheelTargetLateralForces:Object.freeze(wheels.map(wheel=>wheel.targetLateralForce)),
+  wheelLateralRelaxationResponse:Object.freeze(wheels.map(wheel=>wheel.relaxationResponse)),
   wheelLongitudinalForces:Object.freeze(wheels.map(wheel=>wheel.wheelLongitudinalForce)),
   wheelChassisLongitudinalForces:Object.freeze(wheels.map(wheel=>wheel.chassisLongitudinalForce)),
   wheelChassisLateralForces:Object.freeze(wheels.map(wheel=>wheel.chassisLateralForce)),

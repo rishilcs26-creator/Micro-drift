@@ -46,7 +46,7 @@ test('reverse braking reduces backward speed to rest without snapping into forwa
   let previous=car.snapshot().speed;
   for(let i=0;i<180;i++){
     const state=car.step(1/60,{reverse:true,brake:1,throttle:0,steer:0});
-    assert.ok(state.speed<=previous+1e-9,'reverse braking must monotonically reduce speed');
+    assert.ok(state.speed<=previous+1e-9,'reverse braking must monotonically reduce speed: '+JSON.stringify({i,previous,speed:state.speed,vx:state.vx,vz:state.vz,yaw:state.yaw,yawRate:state.yawRate,yawMoment:state.yawMoment,wheelLongitudinalForces:state.wheelLongitudinalForces,wheelLateralForces:state.wheelLateralForces}));
     assert.ok(state.vz<=1e-9,'braking in reverse must not create forward velocity');
     previous=state.speed;
   }
