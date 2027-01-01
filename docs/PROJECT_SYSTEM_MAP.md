@@ -1,3 +1,10 @@
+## Build 297: detailed pinnate fern-frond geometry
+
+- Replaced the understory's generic cone-shaped fronds with one shared, custom pinnate fern mesh: a tapered central rachis and eight paired leaflets per frond. Front and reverse faces are authored explicitly so the fronds remain visible from both sides.
+- The geometry is generated once per destination and reused by the existing five-frond-per-plant InstancedMesh batches. Per-plant transforms, canopy tinting, 500-metre cell partitioning, visibility/proxy integration, placement density and terrain/road/district constraints are unchanged.
+- Added pure geometry tests for paired leaflet topology, finite vertex data, dimension/count bounds, invalid settings and runtime instancing integration. This improves near-field fern silhouette detail without adding scene nodes or per-plant geometry allocations. Target-PC visual inspection, overdraw measurement and GPU profiling remain required.
+- No QA test-car fleet or production background simulation is introduced.
+
 ## Build 296: canopy-aware forest-floor understory
 
 - Added deterministic fern-cluster placement around the existing regional tree canopy distribution. Candidate density is weighted by a local canopy-cover estimate and the same multi-scale grove field used by forest placement, so shaded forest patches gain understory while exposed clearings remain comparatively open.
