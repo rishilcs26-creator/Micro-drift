@@ -20,7 +20,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
  }
  function buildChunk(id,cx,cz,lod){
   const count=levels[lod],step=chunkSize/count,x0=-extent+cx*chunkSize,z0=-extent+cz*chunkSize,baseVertexCount=(count+1)*(count+1),skirtDepth=32;
-  const totalVertexCount=baseVertexCount+4*(count+1),positions=new Float32Array(totalVertexCount*3),normals=new Float32Array(totalVertexCount*3),indices=new Uint32Array(count*count*6+4*count*6);
+  const totalVertexCount=baseVertexCount+4*(count+1),positions=new Float32Array(totalVertexCount*3),normals=new Float32Array(totalVertexCount*3),terrainCoarseHeight=new Float32Array(totalVertexCount),indices=new Uint32Array(count*count*6+4*count*6);
   let p=0;
   const normalSpacing=1;
   for(let iz=0;iz<=count;iz++)for(let ix=0;ix<=count;ix++){
@@ -32,7 +32,17 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
    normals[normalOffset]=-dx/length;normals[normalOffset+1]=1/length;normals[normalOffset+2]=-dz/length;
    p+=3;
   }
-  let k=0,stride=count+1;
+  const stride=count+1;
+  // Fine vertices morph to the exact piecewise-linear surface of the next-coarser grid.
+  for(let iz=0;iz<=count;iz++)for(let ix=0;ix<=count;ix++){
+   const index=iz*stride+ix,x0=ix&~1,z0=iz&~1;
+   if(lod===3){terrainCoarseHeight[index]=positions[index*3+1];continue;}
+   const a=positions[(z0*stride+x0)*3+1];
+   const b=positions[(z0*stride+Math.min(count,x0+2))*3+1];
+   const c=positions[(Math.min(count,z0+2)*stride+x0)*3+1];
+   terrainCoarseHeight[index]=(ix&1)&&(iz&1)?(b+c)*.5:(ix&1)?(a+b)*.5:(iz&1)?(a+c)*.5:a;
+  }
+  let k=0;
   for(let iz=0;iz<count;iz++)for(let ix=0;ix<count;ix++){
    const a=iz*stride+ix,b=a+1,c=a+stride,d=c+1;
    indices[k++]=a;indices[k++]=c;indices[k++]=b;
@@ -53,6 +63,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
     const offset=top*3,x=positions[offset],y=positions[offset+1],z=positions[offset+2];
     positions[skirtVertex*3]=x;positions[skirtVertex*3+1]=y-skirtDepth;positions[skirtVertex*3+2]=z;
     normals[skirtVertex*3]=normals[top*3];normals[skirtVertex*3+1]=normals[top*3+1];normals[skirtVertex*3+2]=normals[top*3+2];
+    terrainCoarseHeight[skirtVertex]=terrainCoarseHeight[top]-skirtDepth;
     bottoms.push(skirtVertex++);
    }
    for(let i=0;i<count;i++){
@@ -61,7 +72,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
     indices[k++]=b;indices[k++]=d;indices[k++]=c;
    }
   }
-  return Object.freeze({id,cx,cz,lod,segments:count,x0,z0,positions,normals,indices,surfaceVertexCount:baseVertexCount,vertexCount:positions.length/3,triangleCount:indices.length/3,skirtDepth});
+  return Object.freeze({id,cx,cz,lod,segments:count,x0,z0,positions,normals,terrainCoarseHeight,indices,surfaceVertexCount:baseVertexCount,vertexCount:positions.length/3,triangleCount:indices.length/3,skirtDepth});
  }
  for(let cz=0;cz<columns;cz++)for(let cx=0;cx<columns;cx++){
   const centerX=-extent+(cx+.5)*chunkSize,centerZ=-extent+(cz+.5)*chunkSize,lod=levelAt(centerX,centerZ);
@@ -166,7 +177,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
  }
  function geometryBytes(lod){
   const count=levels[lod],vertices=(count+1)*(count+1)+4*(count+1),indices=count*count*6+4*count*6;
-  return vertices*3*Float32Array.BYTES_PER_ELEMENT*2+indices*Uint32Array.BYTES_PER_ELEMENT;
+  return vertices*3*Float32Array.BYTES_PER_ELEMENT*2+vertices*Float32Array.BYTES_PER_ELEMENT+indices*Uint32Array.BYTES_PER_ELEMENT;
  }
  function adjacencyStats(levelMap){
   let adjacentPairs=0,discontinuityCount=0,maxAdjacentLodDelta=0;
