@@ -106,6 +106,7 @@ import { createOpenWorldNightSkyPlan, sampleOpenWorldNightSky } from './openWorl
 import { sampleOpenWorldHeadlights } from './openWorldHeadlights.js?v=adaptive-night-headlights-1';
 import { createOpenWorldLandscapePlan } from './openWorldLandscape.js?v=build-295-deterministic-forest-groves-1';
 import { createOpenWorldForestUnderstoryPlan } from './openWorldForestUnderstory.js?v=build-296-canopy-aware-forest-understory-1';
+import { createOpenWorldFernFrondGeometryData } from './openWorldFernFrondGeometry.js?v=build-297-pinnate-fern-frond-geometry-1';
 import { getOpenWorldBiomeProfile } from './openWorldBiomeProfiles.js?v=imported-map-biome-alias-1';
 import { getOpenWorldDestinationProfile } from './openWorldDestinationProfiles.js?v=imported-map-topology-alias-1';
 import { getOpenWorldGroundMaterialProfile } from './openWorldGroundMaterialProfile.js?v=build-527-destination-ground-materials-1';
@@ -1434,7 +1435,10 @@ function buildWorld() {
     // regional tree groves. All fronds are instanced and use the same spatial
     // cell streaming and far-density proxy path as the surrounding vegetation.
     if(forestUnderstory.ferns.length){
-      const fernGeometry=new THREE.ConeGeometry(.13,.72,4,1);
+      const fernFrondData=createOpenWorldFernFrondGeometryData({length:.72,maxWidth:.16,leafletPairs:8,stemWidth:.012,leafletAngle:.42});
+      const fernGeometry=new THREE.BufferGeometry();
+      fernGeometry.setAttribute('position',new THREE.Float32BufferAttribute(fernFrondData.positions,3));
+      fernGeometry.computeVertexNormals();
       const fernMaterial=mat(0xffffff,.99,0);
       const fernPalette=[0x49633c,0x61794a,0x7b8650];
       const fernTransform=new THREE.Object3D(),fernColor=new THREE.Color();
