@@ -1,3 +1,10 @@
+## Build 355: settlement wayfinding signs
+
+- Adds deterministic destination-labelled wayfinding boards to the existing outer-settlement street fabrics. Signposts are offset into the pedestrian pavement band, with placement rejected near connected street junctions and a strict fixture cap.
+- Renders a shared destination-specific canvas sign texture with a restrained green-and-ivory road-sign treatment, supported by terrain-sampled posts and trim. Geometry uses the existing static box/material batching path; the texture is shared across signs for the map.
+- Adds planner tests for deterministic placement, pavement offsets, junction clearance, malformed paths, configuration validation and output caps, plus a runtime-wiring contract test.
+- No road graph, vehicle collision, handling or traffic behaviour is changed. Target-PC readability, night lighting and frame-time profiling remain to be checked on target hardware.
+
 ## Build 354: settlement pedestrian furniture
 
 - Adds deterministic bench-and-litter-bin pairs along outer settlement pavements, alternating sides and clearing street-junction approaches. Furniture positions derive from the existing settlement street fabric and pavement width rather than an independent placement grid.
