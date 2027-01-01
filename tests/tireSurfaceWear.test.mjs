@@ -34,7 +34,8 @@ test('ambient air temperature changes passive tyre cooldown target',()=>{
  const cold=stepTireTemperature(90,1,{speed:0,ambient:5});
  const warm=stepTireTemperature(90,1,{speed:0,ambient:45});
  assert.ok(warm>cold);
- assert.ok(cold<90&&warm<90);\n assert.ok(Number.isFinite(stepTireTemperature(90,1,{ambient:NaN})));
+ assert.ok(cold<90&&warm<90);
+ assert.ok(Number.isFinite(stepTireTemperature(90,1,{ambient:NaN})));
 });
 
 test('engine forwards live ambient temperature into all four tyre thermal states',()=>{
