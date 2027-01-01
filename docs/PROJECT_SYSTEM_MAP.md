@@ -1,3 +1,10 @@
+## Build 379: physically complete static material batch keys
+
+- Replaces the partial static-box material cache signature with a stable signature covering physical transmission, thickness, IOR, attenuation, clearcoat, sheen, iridescence, emissive state, alpha/depth/render state, normal scale and supported material texture maps.
+- Prevents visually different materials from being incorrectly canonicalized into one InstancedMesh batch, including transmissive greenhouse glass and emissive signal lenses.
+- Preserves reuse for equivalent materials and the existing instanced static-box rendering path. No geometry, collision, road or vehicle handling changes.
+- Regression tests cover stable identity, physical glass differences, emissive/render-state differences, texture maps, normal scale, invalid inputs and runtime integration. Target-PC GPU profiling remains outstanding.
+
 ## Build 379: farm-field irrigation channels
 
 - Adds paired shallow irrigation channels along the inside edge bands of each eligible cultivated farm field. Channel axes inherit the field orientation and remain inside the prepared soil footprint, outside the crop-row centers.
