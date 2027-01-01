@@ -1,3 +1,15 @@
+## Build 383: settlement transit information panels
+
+- Adds legible passenger information panels to the existing outer-settlement bus shelters: stop IDs, local-loop route codes, a simple route schematic and service-information heading.
+- Each panel is a small shared-geometry plane with its own generated 256×384 CanvasTexture; all signs are bounded by the existing 32-shelter cap. Texture anisotropy is clamped to the renderer capability.
+- Route labels are environmental wayfinding only. No timetable, real transit route, traffic actor or simulated bus service is claimed or introduced.
+- Adds deterministic sign-plan tests for stable IDs, shelter pairing, orientation, offsets, malformed input and hard caps. Target-PC readability, material response and GPU/frame-time measurements remain outstanding.
+
+### Open-world performance research applied
+
+- Preserve bounded static content and shared geometry/material patterns; evaluate visibility and draw-call cost at realistic high-speed traversal distances. Epic's World Partition guidance recommends instancing/HLOD representations for repeated distant static scenery and profiling grid/range choices against actual actor counts: https://dev.epicgames.com/community/learning/knowledge-base/r6wl/unreal-engine-world-building-guide
+- HLOD reference: https://dev.epicgames.com/documentation/unreal-engine/world-partition-hierarchical-level-of-detail-in-unreal-engine
+
 ## Build 382: rural roadside utility distribution lines
 
 - Adds deterministic wooden utility poles along eligible long open-world road segments, with galvanized crossarms, three ceramic insulators, occasional distribution transformers and sagged three-conductor overhead wires.
