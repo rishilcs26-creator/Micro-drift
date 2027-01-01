@@ -1,3 +1,11 @@
+## Build 302: terrain-conforming roadside talus
+
+- Added deterministic talus-fragment placement derived from the accepted Build301 outcrop set. Each parent outcrop seeds a small bounded cluster of angular fragments, with seeded size/orientation variation and a modest bias from the parent terrain tilt.
+- Every candidate samples the authoritative terrain height and local gradient; invalid and excessively steep sites are rejected. Fragments preserve sampled elevation, remain outside road safety envelopes and destination-district buffers, and use spatial-hash minimum spacing with a hard per-map budget.
+- Rendering reuses Build301's shared faceted rock geometry/material and 500 m instanced vegetation-cell streaming. Talus fragments cast/receive no shadows and create no collision bodies or per-fragment scene nodes.
+- Added regression for determinism, bounded density, terrain conformity, steep/invalid rejection, road/district clearances, configuration validation and runtime streamed-instancing wiring. No production QA test-car fleet or background simulation is introduced.
+- Target-PC visual inspection, terrain seam review, collision feel review and GPU/startup profiling remain outstanding; no performance gain is claimed.
+
 ## Build 301: terrain-conforming layered rock outcrops
 
 - Replaced the generic dodecahedron roadside boulder with one shared stratified faceted rock mesh. Five irregular radial rings create a broader fractured base, stepped weathering bands and a tapered crown; per-vertex linear colour bands provide geological variation while per-instance destination palettes retain regional character.
