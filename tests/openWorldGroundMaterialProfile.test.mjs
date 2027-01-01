@@ -35,5 +35,8 @@ test('destination erosion profiles drive flow-aligned terrain shader breakup',as
  assert.match(source,/macro-drift-ground-detail-moisture-biome-tint-erosion-pbr-6/);
  assert.match(source,/uGroundErosionStrength=\{value:groundProfile\.erosionStrength\}/);
  assert.match(source,/groundFlowAngle/);
+ assert.match(source,/vMacroGroundNormal/);
+ assert.match(source,/groundSlopeAlignment/);
+ assert.match(source,/groundSlopeAxis/);
  assert.match(source,/groundErosionRill/);
 });
