@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createMountainStreamCrossingPlan} from '../src/openWorldMountainStreamCrossings.js';
-const path={id:0,width:5.2,points:[{x:-24,y:3.32,z:0},{x:-12,y:3.12,z:0},{x:0,y:2.92,z:0},{x:12,y:2.72,z:0},{x:24,y:2.52,z:0}]};
+const path={id:0,width:5.2,points:[{x:-24,y:-1.68,z:0},{x:-12,y:-1.88,z:0},{x:0,y:-2.08,z:0},{x:12,y:-2.28,z:0},{x:24,y:-2.48,z:0}]};
 const road={x:0,z:0,yaw:0,length:100,width:9};
 const args={paths:[path],roads:[road],maxCrossings:12,bankWidth:1.8,wallThickness:.72,innerRise:2.15,roadMargin:1.6,waterLift:.32,segments:16,seed:17};
 
@@ -25,7 +25,7 @@ test('arch spans stream width and bank shelves while keeping a clear opening abo
  assert.ok(crossing.outerHalfSpan>path.width*.5+args.bankWidth);
  assert.ok(crossing.innerRise>=1.2&&crossing.innerRise<=4);
  const ys=[];for(let i=1;i<plan.positions.length;i+=3)ys.push(plan.positions[i]);
- assert.ok(Math.min(...ys)>0);
+ assert.ok(Math.max(...ys)<=-.22+1e-9);
  assert.ok(Math.max(...ys)-Math.min(...ys)>2);
 });
 
@@ -61,4 +61,11 @@ test('supports unrouted stream paths without creating phantom bridge structures'
  const plan=createMountainStreamCrossingPlan({...args,paths:[{...path,points:[]}]});
  assert.equal(plan.crossingCount,0);
  assert.deepEqual(plan.positions,[]);
+});
+
+test('rejects a crossing whose water surface cannot fit below the road crown',()=>{
+ const highWater={...path,points:path.points.map(p=>({...p,y:p.y+3}))};
+ const plan=createMountainStreamCrossingPlan({...args,paths:[highWater]});
+ assert.equal(plan.crossingCount,0);
+ assert.equal(plan.rejectedClearanceCount,1);
 });
