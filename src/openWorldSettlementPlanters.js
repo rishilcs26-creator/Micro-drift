@@ -22,9 +22,10 @@ export function createOpenWorldSettlementPlanterPlan(paths,{spacing=104,endMargi
  }
  const planters=[];
  for(const segment of segments){
+  if(planters.length>maxPlanters)break;
   const {path,pathIndex,a,dx,dz,length,yaw}=segment;
   const count=Math.floor((length-endMargin*2)/spacing)+1;
-  for(let i=0;i<count&&planters.length<maxPlanters;i++){
+  for(let i=0;i<count&&planters.length<=maxPlanters;i++){
    const along=endMargin+i*spacing;let nearJunction=false;
    for(const other of segments){
     if(other===segment||other.path.settlementId!==path.settlementId)continue;
@@ -33,7 +34,7 @@ export function createOpenWorldSettlementPlanterPlan(paths,{spacing=104,endMargi
    }
    if(nearJunction)continue;
    const side=((pathIndex+i)&1)?-1:1,t=along/length,cx=a[0]+dx*t,cz=a[1]+dz*t;
-   const offset=path.width*.5+sidewalkWidth*.5-edgeInset;
+   const offset=path.width*.5+sidewalkWidth*.5+.08-edgeInset;
    const x=cx+Math.cos(yaw)*offset*side,z=cz-Math.sin(yaw)*offset*side;
    planters.push(Object.freeze({x,z,yaw,side,width:planterWidth,length:planterLength,height:.42,
     settlementId:path.settlementId,kind:path.kind,sourceSegmentIndex:segment.segmentIndex,along}));
