@@ -3222,3 +3222,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Exact-on-surface segment normals now oppose incoming velocity, and coincident circle contacts use the opposite velocity direction for deterministic separation.
 - Regression coverage includes overlapping corner contacts, stable heading under straight-ahead impacts, and preservation of normal steering response.
 - This repair addresses collision response stability. It does not yet prove every rendered collider is visible or correctly placed; visual/collider parity remains a separate audit.
+
+## Runtime control correction — progressive joystick steering
+
+- Separates joystick longitudinal response from steering response. Throttle remains direct, while steering uses a progressive curve and reaches full lock only near the physical pad edge; mid-travel steering is less abrupt.
+- Sanitizes non-finite axis values and clamps travel/deadzone configuration before normalization. Diagonal thumbstick movement remains radially bounded.
+- Automatic gearbox mode no longer treats a stale manual reverse-gear value as an active reverse command.
+- Adds deterministic unit coverage for progressive left/right steering, throttle, reverse, diagonal bounds and automatic/manual gear interaction.
+- This is a code-level control correction; real-device iOS touch validation and target-PC driving verification are still required.
