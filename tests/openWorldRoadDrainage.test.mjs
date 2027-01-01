@@ -73,3 +73,13 @@ test('renderer adds two annular precast mouth collars per culvert in one instanc
  assert.match(source,/mouthCollars\.instanceMatrix\.needsUpdate=true/);
  assert.match(source,/full-scale-culvert-mouth-concrete-collars/);
 });
+
+test('renderer batches four flared culvert wingwalls per selected culvert',()=>{
+ const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/drainage\.count\*4/);
+ assert.match(source,/const wingwallBatch=new THREE\.InstancedMesh/);
+ assert.match(source,/for\(const side of \[-1,1\]\)/);
+ assert.match(source,/culvert\.yaw\+end\*side\*\.35/);
+ assert.match(source,/wingwallBatch\.instanceMatrix\.needsUpdate=true/);
+ assert.match(source,/full-scale-culvert-flared-wingwalls/);
+});
