@@ -20,7 +20,9 @@ test('player vehicle consumes the shared terrain height sampler and mountain hei
  assert.match(main,/terrainHeightAt:sampleOpenWorldGroundHeight/);
  assert.equal((main.match(/terrainHeightAt:sampleOpenWorldGroundHeight/g)||[]).length,1,'only the player consumes the production terrain sampler');
  assert.match(main,/terrainGradeAt:activeGameMode==='openWorld'\?getOpenWorldRuntimeState\(\)\.terrainHeightSampler:null/);
- assert.match(main,/const ground=sampleOpenWorldGroundHeight\(tree\.x,tree\.z\)/);
+ assert.match(main,/treeTransform\.position\.set\(tree\.x,tree\.y\+treeSpecies\.profile\.trunkHeight/);
+ assert.match(main,/treeTransform\.position\.set\(tree\.x,tree\.y\+treeSpecies\.profile\.canopyHeights\[variant\]\*tree\.scale,tree\.z\)/);
+ assert.doesNotMatch(main,/sampleOpenWorldGroundHeight\(tree\.x,tree\.z\)/,'tree canopy and trunk must share the planner-sampled ground datum');
  assert.match(main,/const ground=sampleOpenWorldGroundHeight\(shrub\.x,shrub\.z\)/);
  assert.match(main,/const ground=sampleOpenWorldGroundHeight\(flower\.x,flower\.z\)/);
  assert.match(main,/const ground=sampleOpenWorldGroundHeight\(rock\.x,rock\.z\)/);

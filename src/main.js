@@ -1418,8 +1418,8 @@ function buildWorld() {
         mesh.name='open-world-'+treeSpecies.profile.canopyShapes[variant]+'-canopies-'+cell.key;
         mesh.castShadow=false;mesh.receiveShadow=false;
         cell.items.forEach((tree,index)=>{
-          const ground=sampleOpenWorldGroundHeight(tree.x,tree.z);
-        treeTransform.position.set(tree.x,ground+treeSpecies.profile.canopyHeights[variant]*tree.scale,tree.z);
+          // Canopy and trunk share the exact ground sample captured by the terrain-aware forest planner.
+          treeTransform.position.set(tree.x,tree.y+treeSpecies.profile.canopyHeights[variant]*tree.scale,tree.z);
           treeTransform.rotation.set(0,tree.rotation,0);
           treeTransform.scale.setScalar(tree.scale);
           treeTransform.updateMatrix();mesh.setMatrixAt(index,treeTransform.matrix);

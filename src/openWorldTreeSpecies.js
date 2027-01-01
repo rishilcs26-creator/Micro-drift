@@ -30,7 +30,7 @@ export function createOpenWorldTreeSpeciesPlan({trees=[],destinationId='desk'}={
  for(const tree of trees){
   if(!tree||![tree.x,tree.z,tree.scale,tree.rotation].every(Number.isFinite))continue;
   const variant=Number.isInteger(tree.variant)?((tree.variant%3)+3)%3:0;
-  groups[variant].push(Object.freeze({x:tree.x,z:tree.z,scale:tree.scale,rotation:tree.rotation,color:palette[variant]}));
+  groups[variant].push(Object.freeze({x:tree.x,y:Number.isFinite(tree.y)?tree.y:0,z:tree.z,scale:tree.scale,rotation:tree.rotation,color:palette[variant]}));
  }
  return Object.freeze({profile,groups:Object.freeze(groups.map(items=>Object.freeze(items))),count:groups.reduce((sum,items)=>sum+items.length,0)});
 }

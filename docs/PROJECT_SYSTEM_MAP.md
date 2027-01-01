@@ -1,3 +1,10 @@
+## Build 292: shared terrain datum for complete tree transforms
+
+- Tree species grouping now preserves the terrain planner's sampled ground elevation alongside position, scale, rotation and palette. Canopy instance placement consumes that retained elevation, matching the trunk base and avoiding a second terrain-height query during scene construction.
+- This removes duplicate height sampling and prevents canopy/trunk vertical disagreement if a height sampler is stateful, boundary-sensitive or updated between planning and rendering. Legacy tree records without a finite sampled elevation receive a finite zero fallback.
+- Tree distribution, species silhouettes, palettes, slope rejection, road/district clearances, collision proxies, instance batching, wind animation and vehicle physics are unchanged. Regression checks datum preservation through species grouping, legacy fallback and the main-scene canopy transform.
+- Target-PC visual inspection and performance profiling remain required.
+
 ## Build 291: terrain-conforming forest placement
 
 - Regional tree candidates now sample the active open-world ground-contact height and a four-metre central-difference slope before acceptance. Tree transforms retain the sampled ground elevation, so trunks use the same terrain datum used during placement rather than re-sampling later during rendering.
