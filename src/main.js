@@ -202,8 +202,8 @@ import { auditOpenWorldRoadGrades } from './openWorldRoadGradeAudit.js?v=authori
 import { auditOpenWorldRoadSurfaceClearance } from './openWorldRoadSurfaceClearanceAudit.js?v=build-532-road-surface-clearance-audit-1';
 import { auditOpenWorldRoadCorridors } from './openWorldRoadCorridorAudit.js?v=road-corridor-terrain-profile-audit-1';
 import { auditOpenWorldRoadNetwork } from './openWorldRoadNetworkAudit.js?v=regional-road-network-topology-audit-1';
-import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=build-322-terrain-transient-memory-headroom-1';
-import { createMspTerrainLodLifecycle } from './mspTerrainLodLifecycle.js?v=build-600-spatial-terrain-chunk-keys-1';
+import { createRegionalTerrainLodPlan } from './openWorldTerrainLod.js?v=build-323-terrain-lod-apply-rollback-1';
+import { createMspTerrainLodLifecycle } from './mspTerrainLodLifecycle.js?v=build-323-terrain-lod-apply-rollback-1';
 import { snapshotOpenWorldTerrainRuntime } from './openWorldTerrainRuntimeTelemetry.js?v=build-290-terrain-morph-normal-telemetry-1';
 import { createDistantMountainRangePlan, getDistantMountainHeightRange } from './openWorldDistantMountains.js?v=build-249-low-relief-mountain-height-guard-1';
 import { createContinuousMountainBeltPlan, sampleContinuousMountainBeltHeight } from './openWorldMountainBelt.js?v=foothill-transition-1';
@@ -1246,7 +1246,7 @@ function buildWorld() {
       return previousGeometry?()=>previousGeometry.dispose():null;
     };
     getOpenWorldRuntimeState().terrainLodApply=applyTerrainChunk;
-    getOpenWorldRuntimeState().terrainLifecycle=createMspTerrainLodLifecycle({mapId:map.id,initialChunks:getOpenWorldRuntimeState().terrainLod.chunks,applyChunk:applyTerrainChunk,maxResidentChunks:getOpenWorldRuntimeState().terrainLod.chunks.length+2,loadBudget:2,unloadBudget:2});
+    getOpenWorldRuntimeState().terrainLifecycle=createMspTerrainLodLifecycle({mapId:map.id,initialChunks:getOpenWorldRuntimeState().terrainLod.chunks,applyChunk:applyTerrainChunk,onApplyFailure:chunk=>getOpenWorldRuntimeState().terrainLod.rollbackChanged([chunk]),maxResidentChunks:getOpenWorldRuntimeState().terrainLod.chunks.length+2,loadBudget:2,unloadBudget:2});
     // Broad roadside cut banks add full-scale terrain transitions beyond the
     // clear driving corridor. One shared ground material keeps this visual pass light.
     const cuttings=createOpenWorldRoadCuttingPlan(trackData.roads,{maxRoads:8,minLength:54,innerOffset:7,crestOffset:18,outerOffset:27,segmentsPerRoad:12,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+101,maxHeight:5.2,heightAt:apron.heightAt,baseOffset:-.115});
