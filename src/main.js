@@ -1394,7 +1394,7 @@ function buildWorld() {
     // Exposed root flares blend mature trunks into the sampled forest terrain.
     // Two tapered segments per radial root are batched in the existing 500m cells.
     if(treeRoots.count){
-      const rootGeometry=new THREE.CylinderGeometry(.38,.5,1,6,1),rootMaterial=mat(0xffffff,.98,0);
+      const rootGeometry=new THREE.CylinderGeometry(.25,.5,1,6,1),rootMaterial=mat(0xffffff,.98,0);
       const rootCells=partitionOpenWorldInstances(treeRoots.segments,{cellSize:500}),rootPose=new THREE.Object3D(),rootDirection=new THREE.Vector3(),rootUp=new THREE.Vector3(0,1,0),rootColor=new THREE.Color();
       rootCells.forEach(cell=>{
         const roots=new THREE.InstancedMesh(rootGeometry,rootMaterial,cell.items.length);
