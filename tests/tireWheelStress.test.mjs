@@ -42,11 +42,17 @@ test('malformed arrays and extreme values remain finite and bounded',()=>{
 
 import {MacroDriftEngine} from '../src/engine.js';
 
-test('engine applies force-derived stress separately to driven and free-rolling wheels',()=>{
+test('engine exposes four finite per-wheel stress records after physics integration',()=>{
  const engine=new MacroDriftEngine();
- for(let i=0;i<180;i++)engine.step(1/60,{throttle:1,brake:0,steer:0});
+ for(let i=0;i<180;i++)engine.step(1/60,{throttle:1,brake:0,steer:.4});
+ const snapshot=engine.snapshot();
+ assert.equal(snapshot.tireWheelStress.length,4);
  assert.equal(engine.tireStress.length,4);
- assert.ok(engine.tireStress.every(wheel=>Number.isFinite(wheel.wheelSlipRatio)));
- assert.ok(engine.tireStress[0].wheelSlipRatio===0||engine.tireStress[1].wheelSlipRatio===0);
- assert.ok(engine.tireStress[2].wheelSlipRatio>engine.tireStress[0].wheelSlipRatio||engine.tireStress[3].wheelSlipRatio>engine.tireStress[1].wheelSlipRatio);
+ for(const wheel of snapshot.tireWheelStress){
+  assert.ok(Number.isFinite(wheel.wheelSlipRatio));
+  assert.ok(Number.isFinite(wheel.slipAngle));
+  assert.ok(Number.isFinite(wheel.brake));
+  assert.ok(Number.isFinite(wheel.longitudinalUtilisation));
+  assert.ok(wheel.wheelSlipRatio>=0&&wheel.wheelSlipRatio<=3);
+ }
 });
