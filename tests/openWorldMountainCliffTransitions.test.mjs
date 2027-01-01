@@ -28,6 +28,7 @@ test('cliff toes and talus apron vertices conform to exact rendered mountain fac
   const x=plan.positions[(i+offset)*3],y=plan.positions[(i+offset)*3+1],z=plan.positions[(i+offset)*3+2],surface=sampleContinuousMountainBeltSurface(terrainSurfacePlan,x,z);
   assert.ok(surface);assert.ok(Math.abs(y-(surface.height+(offset<4?.35:.12)))<1e-9);
  }
+ for(let i=0;i<plan.vertexCount;i+=6)for(const offset of [2,3]){const x=plan.positions[(i+offset)*3],y=plan.positions[(i+offset)*3+1],z=plan.positions[(i+offset)*3+2],surface=sampleContinuousMountainBeltSurface(terrainSurfacePlan,x,z);assert.ok(surface);assert.ok(y>=surface.height+24-1e-9);}
 });
 
 test('cliff runtime passes the active mountain belt surface plan',async()=>{const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/openWorldMountainCliffTransitions\.js\?v=build-347-exact-cliff-facets-1/);assert.match(main,/createMountainCliffTransitionPlan\(\{peaks:mountainPlan\.peaks,terrainSurfacePlan:mountainBelt/);});
