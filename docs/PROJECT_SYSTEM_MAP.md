@@ -1,3 +1,9 @@
+## Build 374: settlement bus shelters
+
+- Adds one compact roadside bus shelter to each eligible outer settlement street network, with a steel-framed roof, four posts, glazed rear screen, bench and route-sign panel.
+- Shelters are placed beside long street segments with endpoint and junction clearance, inherit road orientation and use terrain-sampled placement. Shared materials and existing static box batching keep the detail static; no collision, road, traffic or vehicle handling changes.
+- Regression tests cover deterministic one-per-settlement selection, roadside placement, orientation, dimensions, caps, malformed paths and runtime integration. Target-PC visual inspection and frame-time profiling remain outstanding.
+
 ## Build 370: farmstead livestock paddocks
 
 - Adds a small fenced livestock paddock to eligible farmsteads, with two horizontal timber rail courses, regularly spaced posts, a vehicle-width gate opening and a metal water trough.
