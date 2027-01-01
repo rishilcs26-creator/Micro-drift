@@ -207,7 +207,7 @@ import { createMspTerrainLodLifecycle } from './mspTerrainLodLifecycle.js?v=buil
 import { snapshotOpenWorldTerrainRuntime } from './openWorldTerrainRuntimeTelemetry.js?v=build-290-terrain-morph-normal-telemetry-1';
 import { createDistantMountainRangePlan, getDistantMountainHeightRange } from './openWorldDistantMountains.js?v=build-249-low-relief-mountain-height-guard-1';
 import { createContinuousMountainBeltPlan, sampleContinuousMountainBeltHeight } from './openWorldMountainBelt.js?v=foothill-transition-1';
-import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=build-348-slope-aware-contact-1';
+import { createMountainRockStrataPlan } from './openWorldMountainRockStrata.js?v=build-349-layered-rock-colour-1';
 import { createMountainCliffTransitionPlan } from './openWorldMountainCliffTransitions.js?v=build-348-slope-aware-contact-1';
 import { createOpenWorldMountainCliffColliders } from './openWorldMountainCliffCollision.js?v=build-480-mountain-cliff-collision-1';
 import { createOpenWorldRoadsideColliders } from './openWorldRoadsideCollision.js?v=build-481-roadside-infrastructure-collisions-2';
@@ -1948,8 +1948,9 @@ function buildWorld() {
     const rockStrata=createMountainRockStrataPlan({peaks:mountainPlan.peaks,terrainSurfacePlan:mountainBelt,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+911,strataPerSlope:3,segmentsPerSlope:18,minHeight:12,maxHeight:260,radialSpread:mountainProfile.radialSpread,angularSpread:mountainProfile.angularSpread,bandWidth:34,relief:5.5});
     const rockGeometry=new THREE.BufferGeometry();
     rockGeometry.setAttribute('position',new THREE.Float32BufferAttribute(rockStrata.positions,3));
+    rockGeometry.setAttribute('color',new THREE.Float32BufferAttribute(rockStrata.colors,3));
     rockGeometry.setIndex(rockStrata.indices);rockGeometry.computeVertexNormals();rockGeometry.computeBoundingSphere();
-    const rockMaterial=mat(mountainProfile.rockColor,.98,0);
+    const rockMaterial=new THREE.MeshStandardMaterial({color:mountainProfile.rockColor,vertexColors:true,roughness:.98,metalness:0});
     const rockMesh=new THREE.Mesh(rockGeometry,rockMaterial);
     rockMesh.name='open-world-mountain-exposed-rock-strata';rockMesh.castShadow=false;rockMesh.receiveShadow=true;scene.add(rockMesh);
     // Faceted cliff faces and broad scree fans create a natural rock-to-vegetation transition.
