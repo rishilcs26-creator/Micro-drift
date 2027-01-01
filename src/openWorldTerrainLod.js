@@ -20,7 +20,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
  }
  function buildChunk(id,cx,cz,lod){
   const count=levels[lod],step=chunkSize/count,x0=-extent+cx*chunkSize,z0=-extent+cz*chunkSize,baseVertexCount=(count+1)*(count+1),skirtDepth=32;
-  const totalVertexCount=baseVertexCount+4*(count+1),positions=new Float32Array(totalVertexCount*3),normals=new Float32Array(totalVertexCount*3),terrainCoarseHeight=new Float32Array(totalVertexCount),indices=new Uint32Array(count*count*6+4*count*6);
+  const totalVertexCount=baseVertexCount+4*(count+1),positions=new Float32Array(totalVertexCount*3),normals=new Float32Array(totalVertexCount*3),terrainCoarseNormal=new Float32Array(totalVertexCount*3),terrainCoarseHeight=new Float32Array(totalVertexCount),indices=new Uint32Array(count*count*6+4*count*6);
   let p=0;
   const normalSpacing=1;
   for(let iz=0;iz<=count;iz++)for(let ix=0;ix<=count;ix++){
@@ -72,7 +72,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
     indices[k++]=b;indices[k++]=d;indices[k++]=c;
    }
   }
-  return Object.freeze({id,cx,cz,lod,segments:count,x0,z0,positions,normals,terrainCoarseHeight,indices,surfaceVertexCount:baseVertexCount,vertexCount:positions.length/3,triangleCount:indices.length/3,skirtDepth});
+  return Object.freeze({id,cx,cz,lod,segments:count,x0,z0,positions,normals,terrainCoarseNormal,terrainCoarseHeight,indices,surfaceVertexCount:baseVertexCount,vertexCount:positions.length/3,triangleCount:indices.length/3,skirtDepth});
  }
  for(let cz=0;cz<columns;cz++)for(let cx=0;cx<columns;cx++){
   const centerX=-extent+(cx+.5)*chunkSize,centerZ=-extent+(cz+.5)*chunkSize,lod=levelAt(centerX,centerZ);
@@ -177,7 +177,7 @@ export function createRegionalTerrainLodPlan({heightAt,extent=5000,chunkSize=100
  }
  function geometryBytes(lod){
   const count=levels[lod],vertices=(count+1)*(count+1)+4*(count+1),indices=count*count*6+4*count*6;
-  return vertices*3*Float32Array.BYTES_PER_ELEMENT*2+vertices*Float32Array.BYTES_PER_ELEMENT+indices*Uint32Array.BYTES_PER_ELEMENT;
+  return vertices*3*Float32Array.BYTES_PER_ELEMENT*3+vertices*Float32Array.BYTES_PER_ELEMENT+indices*Uint32Array.BYTES_PER_ELEMENT;
  }
  function adjacencyStats(levelMap){
   let adjacentPairs=0,discontinuityCount=0,maxAdjacentLodDelta=0;
