@@ -240,9 +240,9 @@ test('remote lookout access connectors are integrated into the authoritative map
  assert.ok(main.includes("maps.js?v=msp-nine-imported-destinations-2"));
 });
 
-test('MSP world foundation remains loaded by both game entrypoints',()=>{
- const index=readFileSync(new URL('../index.html',import.meta.url),'utf8'),classic=readFileSync(new URL('../classic-race.html',import.meta.url),'utf8');
- assert.match(index,/build-598-msp-world-foundations-1/);assert.match(classic,/build-598-msp-world-foundations-1/);
+test('MSP road graph remains integrated after retiring the QA fleet',()=>{
+  assert.ok(main.includes("mspRoadGraph.js?v=build-601-msp-road-graph-1"));
+  assert.ok(main.includes('createMspRoadGraph'));
 });
 
 test('MSP chunk lifecycle owns regional terrain LOD mesh replacements and diagnostics',()=>{
