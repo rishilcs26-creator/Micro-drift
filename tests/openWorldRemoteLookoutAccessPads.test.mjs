@@ -16,7 +16,7 @@ test('remote lookout aprons become bounded deterministic terrain-following segme
   assert.ok(pad.segments.length>=1);
   assert.ok(pad.segments.every(s=>[s.x,s.z,s.y,s.pitch,s.roll,s.yaw].every(Number.isFinite)));
  }
- assert.ok(Math.abs(plan.pads[0].segments[0].pitch)>0);
+ assert.ok(plan.pads[0].segments[0].pitch<0,'rising terrain along the apron must tilt its far edge upward');
 });
 
 test('flat terrain keeps apron segments level and malformed samples use finite fallbacks',()=>{
