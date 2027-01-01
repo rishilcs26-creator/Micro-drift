@@ -373,7 +373,7 @@ Repository inventory at the time this map was authored: **217 JavaScript source 
 | Vehicle assets | `src/referenceVehicleModels.js`, `src/vehicleWheelSegmentation.js`, `src/vehicleGrounding.js`, `src/vehiclePBR*.js`, `scripts/*Vehicle*.mjs` | Original GLB loading, wheel diagnostics, fit/grounding, PBR finish and mobile LOD pipeline. |
 | PC visual quality | `src/pc*.js`, `src/postProcessing.js` | PC graphics profiles, adaptive resolution, GPU timing, cascaded shadows, reflections, fog, heat haze and volumetric smoke. |
 | Player/gameplay | `src/inputControls.js`, `src/viewCameras.js`, `src/rivalAI.js`, `src/raceProgression.js`, `src/route*.js`, `src/stunt*.js` | Driving input, camera modes, rival drivers, race flow, routes, recovery and stunts. |
-| QA and diagnostics | `src/collisionSpatialGrid.js`, `src/sessionDiagnostics.js`, `src/startupDiagnostics.js`, `src/simBot.js` | Offline regression tests and opt-in diagnostic tooling; no autonomous test-car fleet is created, scheduled, rendered or persisted during normal gameplay. |
+| QA and diagnostics | `src/collisionSpatialGrid.js`, `src/sessionDiagnostics.js`, `src/startupDiagnostics.js`, `src/simBot.js` | Offline regression tests and opt-in diagnostic tooling; no autonomous test-car fleet or ambient non-player road vehicles exist in gameplay. |
 | Build and validation | `scripts/*.mjs`, `tests/*.test.mjs`, `.github/workflows/*.yml` | Asset intake, code checks, regression tests, vehicle diagnostics and deployment. |
 
 ## Build294 — production test-car fleet removal
@@ -381,7 +381,13 @@ Repository inventory at the time this map was authored: **217 JavaScript source 
 - Removed the production autonomous QA fleet integration completely: no 200-agent-per-destination logical cars, background vehicle engines, idle scheduling, map collision/terrain bindings, browser global, or fleet snapshot in the playable runtime.
 - Deleted the now-retired fleet scheduler, runtime adapter, route planner, terrain survey planner, checkpoint store and their dedicated unit tests. Offline regression tests and explicit diagnostics remain the validation path.
 - Game startup clears the former fleet checkpoint and backup keys from local storage so stale test-car state cannot be resumed.
-- This does not remove player vehicles or alter the separate ambient road-traffic gameplay system.
+- Player-selected cars and garage vehicles remain; the separate ambient road-traffic vehicles are removed in Build295.
+
+## Build295 — complete ambient road-vehicle removal
+
+- Removed all ambient non-player road vehicles from the open-world runtime: no traffic plans, rendered body/cabin/wheel/light batches, frame-by-frame vehicle animation, traffic headlight response, or traffic collision proxies.
+- Deleted the ambient traffic planner, collision and lighting modules and their dedicated test suites. The open-world collision broadphase now contains only static world colliders; player vehicle collision handling remains.
+- Combined with Build294, no test fleet or ambient road cars are created in normal gameplay. Player cars and explicitly selected race/garage features are preserved.
 
 ## Destination roster
 
@@ -401,7 +407,7 @@ Repository inventory at the time this map was authored: **217 JavaScript source 
 
 - Normal gameplay does not create or run autonomous test cars. The former production 200-agent-per-destination QA fleet, its background physics engines, idle scheduler, map bindings and checkpoint persistence have been removed.
 - Startup clears the retired `macro-drift.qa-fleet-checkpoint.v1` and backup keys from browser storage so stale fleet state is not retained or resumed.
-- QA now relies on the offline Node regression suite and explicit diagnostic tooling; neither creates a persistent background fleet in the playable world. Ambient road traffic is a separate gameplay feature and is not part of the retired test-car fleet.
+- QA relies on the offline Node regression suite and explicit diagnostic tooling; no test cars or autonomous background vehicles run in the playable world.
 - Runtime budget is reserved for player physics, world streaming, rendering and environmental systems. Performance claims still require browser profiling on representative target PC hardware.
 
 ## Outer settlement discovery sites
@@ -423,7 +429,7 @@ Repository inventory at the time this map was authored: **217 JavaScript source 
 
 - Every outer settlement is connected to its corresponding outer regional-loop junction by a feeder road and a compact four-edge local street loop.
 - Each settlement receives one 190 m × 140 m loop with 9.2 m road width, plus a direct feeder to the outward loop edge. Across eight settlements this adds 16 road ribbons and 40 road segments per destination.
-- These roads join the authoritative destination road list, so road rendering, terrain road-envelope flattening, road-grade/corridor audits, vegetation clearance, markings, roadside systems and ambient traffic all consume the same geometry.
+- These roads join the authoritative destination road list, so road rendering, terrain road-envelope flattening, road-grade/corridor audits, vegetation clearance, markings and roadside systems all consume the same geometry.
 - The loop and feeder plans are deterministic and tested across all eleven maps. This creates actual connected settlement access; bespoke town landmarks and service interiors remain the next content pass.
 
 ## Spatially indexed world collisions
@@ -431,16 +437,14 @@ Repository inventory at the time this map was authored: **217 JavaScript source 
 - Static terrain, vegetation, buildings, roadside structures, barriers and bridge supports are inserted into a 64 m uniform-grid broadphase once per destination rebuild.
 - Each physics step queries only the player's nearby grid cells instead of scanning every static obstacle in the entire 10 km world. Colliders spanning unusually many cells use a bounded global fallback so they are never dropped.
 - Query epochs deduplicate colliders that overlap multiple queried cells. The grid stores references to the original collision records; it does not duplicate geometry or alter contact resolution.
-- Moving ambient traffic remains in a separate small dynamic layer updated with the sampled vehicle poses. Race-track collisions retain their original array path.
+- Open-world dynamic vehicle-collision layers are no longer populated; the spatial grid serves the player's vehicle against static world colliders. Race-track collisions retain their original array path.
 - The broadphase is covered by unit and runtime-wiring tests. Actual CPU savings and target-PC frame-time impact still require profiling.
 
-## Ambient road traffic
+## Non-player vehicle policy
 
-- Each destination derives deterministic traffic paths from its authored regional road ribbons, with at most eight instanced vehicles on PC and four on mobile. Lane offsets, spacing, route direction and curvature-aware speed limits are deterministic.
-- Body, cabin, wheels, headlights and taillights use five instanced render batches; traffic is not given independent rigid-body physics.
-- Weather and night conditions modulate headlight response; endpoint braking, player-closing courtesy braking and turn indicators animate the rear lamps.
-- Current traffic samples generate bounded oriented collision proxies that are included in the player vehicle collision set. This is gameplay traffic, not test-car simulation.
-- Traffic logic and collision geometry have Node regression coverage; visible scale, collision feel and CPU/GPU cost still require browser inspection and representative target-PC profiling.
+- No ambient road cars, autonomous test cars, or background vehicle actors are spawned, rendered, animated or collision-tested in playable open-world maps.
+- Only the player's selected vehicle is instantiated as a drivable vehicle in open-world gameplay. Garage previews and race opponents remain separate explicitly selected game features.
+- Traffic simulation modules and their dedicated tests have been removed. Regression coverage guards against reintroducing ambient vehicle creation in the main runtime.
 
 ## Mountain road corridor continuity
 
@@ -467,7 +471,7 @@ Repository inventory at the time this map was authored: **217 JavaScript source 
 - Every open-world destination receives a deterministic connected regional road hierarchy: an inner distributor loop, eight radial arterials, an outer regional loop, eight local access loops and feeder links into authored destination streets. The outer loop reaches approximately 4.32 km from the centre (8.64 km across), with about 18–22 km of connected roads depending on the map seed. The road topology QA uses endpoint clustering plus a 128 m spatial-hash broad phase for interior X/T intersections, with a long-segment fallback; this avoids a full all-pairs scan for normal short sampled road ribbons. All eleven generated maps are covered by an integration regression for malformed segments, connected components and inner POI count.
 - Roads retain a common level datum. The mountain heightfield is flattened across road envelopes so the mountain mesh cannot bury roads; off-road player physics now receives downhill gravity from the same sampled mountain surface.
 - The 10 km × 10 km terrain envelope includes a 1.35–3.65 km annular mountain belt, denser region-scale ecology and eight additional road-clear outer settlement pockets per destination. These outer districts feed the existing architecture, vegetation, grass, geology and discovery-planning systems; detailed local landmarks, water boundaries and all-area collision coverage still need further completion.
-- The fleet runtime allocates logical agents up front but creates physics engines lazily as agents are stepped. Six deterministic handling profiles exercise authored route segments, periodic nearby off-road probes, drift, braking and slalom behaviour. Coverage and collision telemetry currently use route-corridor samples and `buildTrackGeometry(map)` bounds; they do not yet exercise the complete generated 10 km × 10 km open-world road, terrain, settlement and scenery collision field. Expanding to true world-wide exploration is a remaining QA milestone; target-PC impact still requires measurement.
+- Production gameplay contains no autonomous QA fleet. Offline tests validate deterministic driving and world geometry without spawning background cars.
 - Destination buildings now use four oriented foundation-edge collision segments per valid structure. Road safety barriers use oriented capsules and bridge portals use two support-pier circles per structure. All are derived from the same plans as visible geometry, bounded, reset on map rebuild and merged only into open-world vehicle physics.
 - Next world milestone: populate the eight outer settlement pockets with distinctive local landmarks and local road branches, expand traversable off-road geography, and close the remaining water-boundary/collision continuity gaps.
 
