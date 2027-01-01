@@ -1214,17 +1214,20 @@ function buildWorld() {
       const panelMaterial=mat(map.id==='watch'?0x626d6a:0x777875,.88,.08),pierMaterial=mat(0x4b5152,.62,.28);
       const panels=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),panelMaterial,retaining.segmentCount);
       const piers=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),pierMaterial,retaining.segmentCount*2);
+      const capMaterial=mat(0x99958a,.82,.12);
+      const capstones=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),capMaterial,retaining.segmentCount);
       const pose=new THREE.Object3D();let pierIndex=0;
       retaining.walls.forEach((wall,index)=>{
+        pose.position.set(wall.x,wall.height+.08,wall.z);pose.rotation.set(0,wall.yaw,0);pose.scale.set(wall.width+.08,.16,.56);pose.updateMatrix();capstones.setMatrixAt(index,pose.matrix);
         pose.position.set(wall.x,wall.height*.5,wall.z);pose.rotation.set(0,wall.yaw,0);pose.scale.set(wall.width,wall.height,.34);pose.updateMatrix();panels.setMatrixAt(index,pose.matrix);
         for(const end of [-1,1]){
           const x=wall.x+Math.sin(wall.yaw)*end*wall.width*.5,z=wall.z+Math.cos(wall.yaw)*end*wall.width*.5;
           pose.position.set(x,wall.height*.5,z);pose.scale.set(.48,wall.height+.22,.62);pose.updateMatrix();piers.setMatrixAt(pierIndex++,pose.matrix);
         }
       });
-      panels.instanceMatrix.needsUpdate=true;piers.instanceMatrix.needsUpdate=true;
-      panels.name='full-scale-roadside-retaining-wall-panels';piers.name='full-scale-retaining-wall-structural-piers';
-      panels.castShadow=true;panels.receiveShadow=true;piers.castShadow=true;piers.receiveShadow=true;scene.add(panels,piers);
+      panels.instanceMatrix.needsUpdate=true;piers.instanceMatrix.needsUpdate=true;capstones.instanceMatrix.needsUpdate=true;
+      panels.name='full-scale-roadside-retaining-wall-panels';piers.name='full-scale-retaining-wall-structural-piers';capstones.name='full-scale-retaining-wall-capstones';
+      panels.castShadow=true;panels.receiveShadow=true;piers.castShadow=true;piers.receiveShadow=true;capstones.castShadow=true;capstones.receiveShadow=true;scene.add(panels,piers,capstones);
     }
     // Tactile shoulder rumble strips add a subtle full-scale road safety detail.
     const rumbleBars=createRoadShoulderRumblePlan(trackData.roads,{maxRoads:6,minLength:65,spacing:4.5,barLength:.72,barWidth:.42,edgeOffset:.52,maxBars:360});
