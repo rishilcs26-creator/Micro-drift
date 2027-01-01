@@ -11,7 +11,13 @@ test('lichen sits on the transformed upper face rather than at the rock ground d
  const parent={x:0,y:2,z:0,scaleX:3,scaleY:1.5,scaleZ:2.5,tiltX:0,tiltZ:0,rotation:0};
  const plan=createOpenWorldRockLichenPlan({rocks:[parent],seed:7,maxCount:12});
  assert.ok(plan.colonies.length>0);
- for(const colony of plan.colonies)assert.ok(colony.y>parent.y+parent.scaleY*.72+parent.scaleY*.25);
+ for(const colony of plan.colonies){
+  const localHeight=(colony.y-parent.y)/parent.scaleY-.72-.018;
+  const radial=Math.hypot((colony.x-parent.x)/parent.scaleX,(colony.z-parent.z)/parent.scaleZ);
+  const surfaceRadius=.67+((localHeight-.23)/(.47-.23))*(.38-.67);
+  assert.ok(localHeight>=.29&&localHeight<=.29+.16*.58);
+  assert.ok(radial>=surfaceRadius*.96&&radial<=surfaceRadius*.995);
+ }
 });
 
 test('destination palettes, coverage and budgets are respected',()=>{
