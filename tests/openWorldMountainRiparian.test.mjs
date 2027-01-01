@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {createMountainRiparianPlan} from '../src/openWorldMountainRiparian.js';
 const paths=[{width:5,points:Array.from({length:18},(_,i)=>({x:0,y:.5,z:i*12}))}];
 const flat=(x,z)=>1.5+Math.sin(x*.02)*.12+Math.cos(z*.015)*.08;
@@ -28,4 +29,13 @@ test('invalid configuration is rejected',()=>{
  assert.throws(()=>createMountainRiparianPlan({paths,reedCount:601}),RangeError);
  assert.throws(()=>createMountainRiparianPlan({paths,maxSlope:0}),RangeError);
  assert.throws(()=>createMountainRiparianPlan({paths,terrainHeightAt:3}),RangeError);
+});
+
+test('runtime wires riparian instances to the destination terrain sampler and regional batches',async()=>{
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/openWorldMountainRiparian\.js\?v=build-281-riparian-streamside-ecology-1/);
+ assert.match(main,/createMountainRiparianPlan\(\{paths:streamPlan\.paths/);
+ assert.match(main,/terrainHeightAt:\(x,z\)=>typeof getOpenWorldRuntimeState\(\)\.terrainHeightSampler==='function'\?getOpenWorldRuntimeState\(\)\.terrainHeightSampler\(x,z\):NaN/);
+ assert.match(main,/open-world-mountain-riparian-sedges-/);
+ assert.match(main,/open-world-mountain-riparian-shrubs-/);
 });
