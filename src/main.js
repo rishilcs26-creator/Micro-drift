@@ -149,6 +149,7 @@ import { installOpenWorldVegetationLodFade, bindOpenWorldVegetationLodFade } fro
 import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=build-269-grounded-architecture-1';
 import { createOpenWorldSettlementStreetscape } from './openWorldSettlementStreetscape.js?v=build-350-pedestrian-network-1';
 import { createOpenWorldSettlementLightingPlan } from './openWorldSettlementLighting.js?v=build-353-settlement-lighting-1';
+import { createOpenWorldSettlementFurniturePlan } from './openWorldSettlementFurniture.js?v=build-354-settlement-furniture-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
 import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=build-522-safe-spatial-cell-indexes-2';
 import { disposeUniqueSceneResources } from './sceneResourceDisposal.js?v=build-523-deduplicated-scene-resource-disposal-1';
@@ -2258,6 +2259,29 @@ function buildWorld() {
     }
     getOpenWorldRuntimeState().settlementLightingReport={
       fixtureCount:settlementLighting.fixtureCount,truncated:settlementLighting.truncated
+    };
+    // Paired benches and litter bins add usable pedestrian-scale detail without dynamic scene objects.
+    const settlementFurniture=createOpenWorldSettlementFurniturePlan(openWorldLayout.settlementFabric?.paths||[]);
+    const settlementBenchMaterial=mat(0x594333,.78,.12),settlementBenchMetalMaterial=mat(0x30363a,.7,.35);
+    const settlementBinMaterial=mat(0x46524b,.82,.08);
+    for(const unit of settlementFurniture.units){
+      const ground=sampleOpenWorldGroundHeight(unit.x,unit.z),baseY=Number.isFinite(ground)?ground:0;
+      const c=Math.cos(unit.yaw),s=Math.sin(unit.yaw);
+      const legOffset=unit.benchLength*.34;
+      for(const side of [-1,1]){
+        const lx=unit.x+c*legOffset*side,lz=unit.z-s*legOffset*side;
+        const legGround=sampleOpenWorldGroundHeight(lx,lz);
+        addBox(scene,.09,.43,.09,settlementBenchMetalMaterial,lx,(Number.isFinite(legGround)?legGround:baseY)+.215,lz,0,unit.yaw,0);
+      }
+      addBox(scene,unit.benchLength,.12,.52,settlementBenchMaterial,unit.x,baseY+.5,unit.z,0,unit.yaw,0);
+      addBox(scene,unit.benchLength,.48,.1,settlementBenchMaterial,
+        unit.x-c*.2,baseY+.79,unit.z+s*.2,0,unit.yaw,0);
+      const binGround=sampleOpenWorldGroundHeight(unit.binX,unit.binZ),binY=Number.isFinite(binGround)?binGround:0;
+      addBox(scene,.48,.82,.48,settlementBinMaterial,unit.binX,binY+.41,unit.binZ,0,unit.yaw,0);
+      addBox(scene,.52,.08,.52,settlementBenchMetalMaterial,unit.binX,binY+.86,unit.binZ,0,unit.yaw,0);
+    }
+    getOpenWorldRuntimeState().settlementFurnitureReport={
+      unitCount:settlementFurniture.unitCount,truncated:settlementFurniture.truncated
     };
     for(const stripe of settlementStreetscape.crosswalks){
       const ground=sampleOpenWorldGroundHeight(stripe.x,stripe.z);
