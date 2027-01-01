@@ -12,7 +12,7 @@ export function joystickDriveInput(dx,dy){const x=clamp(Number(dx)||0,-1,1),y=cl
 export function gestureDriveInput(startY,clientY,travel=34){const value=clamp((Number(startY)-Number(clientY))/Math.max(1,Number(travel)||70),-1,1),reverse=value<=-.35,demand=Math.max(0,-value);return {throttle:reverse?demand:Math.max(0,value),brake:reverse?0:demand,reverse};}
 export function gestureSteerInput(startX,clientX,travel=34){const dx=Number(clientX)-Number(startX);if(!Number.isFinite(dx)||Math.abs(dx)<1.5)return 0;const active=dx-Math.sign(dx)*1.5;return clamp(active/Math.max(1,Number(travel)||34),-1,1);}
 
-/** Map thumbstick axes independently: responsive throttle, progressive steering. */
+/** Map thumbstick axes independently: responsive forward/reverse demand, progressive steering. */
 export function readDriveStick(dx,dy,{maxTravel=42,deadzone=6}={}){
  const travel=Number.isFinite(maxTravel)?Math.max(1,maxTravel):42;
  const dead=Number.isFinite(deadzone)?clamp(deadzone,0,travel*.8):6;
@@ -26,6 +26,6 @@ export function readDriveStick(dx,dy,{maxTravel=42,deadzone=6}={}){
   const response=progressive?.35*normalized+.65*Math.pow(normalized,1.6):normalized;
   return Math.sign(value)*response;
  };
- const forward=axis(-dy);
- return {x:dx,y:dy,throttle:Math.max(0,forward),brake:0,reverse:forward<0,steer:axis(dx,true)};
+ const longitudinal=axis(-dy);
+ return {x:dx,y:dy,throttle:Math.abs(longitudinal),brake:0,reverse:longitudinal<0,steer:axis(dx,true)};
 }
