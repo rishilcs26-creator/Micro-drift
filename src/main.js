@@ -154,6 +154,7 @@ import { createOpenWorldSettlementLightingPlan } from './openWorldSettlementLigh
 import { createOpenWorldSettlementFurniturePlan } from './openWorldSettlementFurniture.js?v=build-354-settlement-furniture-1';
 import { createOpenWorldSettlementDrainagePlan } from './openWorldSettlementDrainage.js?v=build-356-settlement-drainage-1';
 import { createOpenWorldSettlementParkingPlan } from './openWorldSettlementParking.js?v=build-357-settlement-curbside-parking-1';
+import { createOpenWorldSettlementMarketStallPlan } from './openWorldSettlementMarketStalls.js?v=build-359-settlement-market-stalls-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
 import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=build-522-safe-spatial-cell-indexes-2';
 import { disposeUniqueSceneResources } from './sceneResourceDisposal.js?v=build-523-deduplicated-scene-resource-disposal-1';
@@ -2368,6 +2369,37 @@ function buildWorld() {
       curbCount:settlementStreetscape.curbCount,
       crosswalkStripeCount:settlementStreetscape.crosswalkStripeCount,
       intersectionCount:settlementStreetscape.intersectionCount
+    };
+
+    // Small market stalls animate the settlement frontage with static, shared-material geometry.
+    const settlementMarketStalls=createOpenWorldSettlementMarketStallPlan(openWorldLayout.settlementFabric?.paths||[]);
+    const settlementMarketCounterMaterial=mat(0x76533a,.82,.08);
+    const settlementMarketCanopyMaterial=mat(0xb7a06d,.76,.04);
+    const settlementMarketTrimMaterial=mat(0x3d4741,.72,.12);
+    for(let stallIndex=0;stallIndex<settlementMarketStalls.stalls.length;stallIndex++){
+      const stall=settlementMarketStalls.stalls[stallIndex],c=Math.cos(stall.yaw),s=Math.sin(stall.yaw);
+      const point=(along,side)=>({x:stall.x+along*c+side*s,z:stall.z+along*s-side*c});
+      const counter=point(0,0),canopy=point(0,0);
+      const ground=sampleOpenWorldGroundHeight(stall.x,stall.z),gy=Number.isFinite(ground)?ground:0;
+      addBox(scene,stall.width,stall.counterHeight,stall.depth,settlementMarketCounterMaterial,
+        counter.x,gy+stall.counterHeight*.5,counter.z,0,stall.yaw,0);
+      addBox(scene,stall.width+.28,.16,stall.depth+.3,settlementMarketCanopyMaterial,
+        canopy.x,gy+stall.canopyHeight,canopy.z,0,stall.yaw,0);
+      for(const side of [-1,1]){
+        const post=point(side*(stall.width*.44),stall.depth*.38);
+        const postGround=sampleOpenWorldGroundHeight(post.x,post.z),postY=Number.isFinite(postGround)?postGround:gy;
+        addBox(scene,.12,stall.canopyHeight-.12,.12,settlementMarketTrimMaterial,
+          post.x,postY+(stall.canopyHeight-.12)*.5,post.z,0,stall.yaw,0);
+      }
+      const valance=point(0,stall.depth*.5);
+      addBox(scene,stall.width,.28,.12,settlementMarketTrimMaterial,
+        valance.x,gy+stall.canopyHeight-.2,valance.z,0,stall.yaw,0);
+      const sign=point(0,-stall.depth*.5-.08);
+      addBox(scene,stall.width*.58,.42,.1,settlementMarketTrimMaterial,
+        sign.x,gy+stall.counterHeight+.36,sign.z,0,stall.yaw,0);
+    }
+    getOpenWorldRuntimeState().settlementMarketStallReport={
+      stallCount:settlementMarketStalls.stallCount,truncated:settlementMarketStalls.truncated
     };
 
     // Small ambient road traffic adds scale and life; it is gameplay scenery, not QA simulation.
