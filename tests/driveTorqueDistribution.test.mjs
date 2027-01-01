@@ -89,3 +89,12 @@ test('differential lock releases smoothly and remains bounded with invalid timin
  assert.ok(Number.isFinite(invalid.differentialLock));
  assert.ok(invalid.differentialLock>=0&&invalid.differentialLock<=.9);
 });
+test('rear drive capacity falls sublinearly when axle load is unevenly transferred',()=>{
+ const even=distributeDriveTorque({...base,requestedForce:100,loadSensitivityExponent:.9});
+ const transferred=distributeDriveTorque({...base,requestedForce:100,loads:[.4,.25,.1,.25],loadSensitivityExponent:.9});
+ const linear=distributeDriveTorque({...base,requestedForce:100,loads:[.4,.25,.1,.25],loadSensitivityExponent:1});
+ assert.ok(transferred.totalForce<linear.totalForce);
+ assert.ok(transferred.totalForce<even.totalForce);
+ assert.ok(transferred.wheelLoadSensitivityFactors[0]<1);
+ assert.ok(transferred.wheelLoadSensitivityFactors[2]>1);
+});
