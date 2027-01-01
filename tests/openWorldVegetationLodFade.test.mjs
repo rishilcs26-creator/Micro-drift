@@ -25,6 +25,8 @@ test('shared material receives one complementary dither shader patch and stable 
  material.onBeforeCompile(shader,{});
  assert.equal(previousCompileCalls,1);
  assert.ok(shader.uniforms.previous);
+ assert.ok(shader.fragmentShader.includes('uniform float macroDriftVegetationLodFade;'));
+ assert.ok(shader.fragmentShader.indexOf('uniform float macroDriftVegetationLodFade;')<shader.fragmentShader.indexOf('void main()'));
  assert.ok(shader.fragmentShader.includes('macroDriftVegetationLodFade'));
  assert.ok(shader.fragmentShader.includes('macroDriftLodNoise'));
  assert.ok(shader.fragmentShader.includes('if (macroDriftLodNoise < macroDriftVegetationLodFade) discard'));
@@ -59,5 +61,5 @@ test('vegetation LOD shader and mesh bindings validate inputs',()=>{
  assert.throws(()=>bindOpenWorldVegetationLodFade({},{fade:1.1}),RangeError);
  const material={userData:{}};
  installOpenWorldVegetationLodFade(material);
- assert.throws(()=>material.onBeforeCompile({uniforms:{},fragmentShader:'void main(){}'}),/missing the dithering fragment insertion point/);
+ assert.throws(()=>material.onBeforeCompile({uniforms:{},fragmentShader:'void main(){}'}),/missing a required fragment insertion point/);
 });
