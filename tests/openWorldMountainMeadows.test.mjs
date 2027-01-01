@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createMountainMeadowPlan} from '../src/openWorldMountainMeadows.js';
 import {distanceToRoadEnvelope} from '../src/openWorldRoadSafety.js';
+import {sampleContinuousMountainBeltSurface} from '../src/openWorldMountainSurface.js';
 const angularSegments=48,radialSegments=8,innerRadius=1000,outerRadius=2600;
 const terrain=Array.from({length:(radialSegments+1)*(angularSegments+1)},(_,i)=>{const ri=Math.floor(i/(angularSegments+1)),ai=i%(angularSegments+1),r=innerRadius+(outerRadius-innerRadius)*ri/radialSegments,a=ai/angularSegments*Math.PI*2;return[Math.cos(a)*r,76+Math.sin(a*3)*28,Math.sin(a)*r];}).flat();
 const args={terrain,angularSegments,radialSegments,innerRadius,outerRadius,grassCount:55,flowerCount:24};
@@ -29,4 +30,17 @@ test('terrain normals respond to the direction of a planar meadow slope',()=>{
  const p=createMountainMeadowPlan({...args,terrain:slopeTerrain,seed:42,minSlope:0,maxSlope:15});assert.ok(p.grass.length>0);
  const mean=p.grass.reduce((sum,v)=>({x:sum.x+v.normalX/p.grass.length,z:sum.z+v.normalZ/p.grass.length}),{x:0,z:0});
  assert.ok(mean.x<-.04,'normal leans uphill against positive X grade');assert.ok(mean.z>.015,'normal leans uphill against negative Z grade');
+});
+
+
+test('meadow normals and slope match the exact rendered terrain triangle',()=>{
+ const p=createMountainMeadowPlan({...args,seed:27});
+ const plan={positions:terrain,angularSegments,radialSegments,innerRadius,outerRadius};
+ for(const plant of [...p.grass,...p.flowers]){const surface=sampleContinuousMountainBeltSurface(plan,plant.x,plant.z);assert.ok(surface);assert.ok(Math.abs(plant.normalX-surface.normalX)<1e-12);assert.ok(Math.abs(plant.normalY-surface.normalY)<1e-12);assert.ok(Math.abs(plant.normalZ-surface.normalZ)<1e-12);}
+});
+
+test('meadow slope rejection uses the rendered triangle facet slope',()=>{
+ const p=createMountainMeadowPlan({...args,minSlope:0,maxSlope:8,seed:83});
+ const plan={positions:terrain,angularSegments,radialSegments,innerRadius,outerRadius};
+ for(const plant of [...p.grass,...p.flowers]){const surface=sampleContinuousMountainBeltSurface(plan,plant.x,plant.z);assert.ok(surface.slope>=0&&surface.slope<=8+1e-9);}
 });
