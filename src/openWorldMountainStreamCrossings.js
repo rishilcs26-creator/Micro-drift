@@ -39,7 +39,7 @@ export function createMountainStreamCrossingPlan({
  const accepted=[];let rejectedClearanceCount=0;
  for(const c of candidates){
   if(accepted.length>=maxCrossings)break;
-  if(c.y>roadElevation-crownClearance-waterClearance){rejectedClearanceCount++;continue;}
+  if(c.y>roadElevation-crownClearance-wallThickness-waterClearance){rejectedClearanceCount++;continue;}
   if(accepted.some(p=>p.pathIndex===c.pathIndex&&Math.hypot(p.x-c.x,p.z-c.z)<28))continue;
   accepted.push(c);
  }
@@ -47,7 +47,7 @@ export function createMountainStreamCrossingPlan({
  const pushQuad=(a,b,c,d)=>{const base=positions.length/3;positions.push(...a,...b,...c,...d);indices.push(base,base+1,base+2,base,base+2,base+3);};
  for(let ci=0;ci<accepted.length;ci++){
   const c=accepted[ci],halfInner=Math.max(c.streamWidth*.5+bankWidth,c.streamWidth*.9),halfOuter=halfInner+wallThickness;
-  const innerRiseLocal=innerRise,outerRise=innerRise+wallThickness,baseY=roadElevation-crownClearance-innerRise;
+  const innerRiseLocal=innerRise,outerRise=innerRise+wallThickness,baseY=roadElevation-crownClearance-outerRise;
   const halfBarrel=c.roadWidth*.5+roadMargin,baseVertex=positions.length/3;
   const ring=[];
   for(let j=0;j<=segments;j++){
@@ -70,7 +70,7 @@ export function createMountainStreamCrossingPlan({
   pushQuad(first.outerNear,first.innerNear,first.innerFar,first.outerFar);
   pushQuad(last.outerFar,last.innerFar,last.innerNear,last.outerNear);
   crossings.push(Object.freeze({id:ci,pathIndex:c.pathIndex,roadIndex:c.roadIndex,segmentIndex:c.segmentIndex,x:c.x,y:c.y,z:c.z,
-   streamWidth:c.streamWidth,roadWidth:c.roadWidth,barrelLength:halfBarrel*2,innerRise:innerRiseLocal,outerHalfSpan:halfOuter,crownY:roadElevation-crownClearance,waterSurfaceY:c.y,
+   streamWidth:c.streamWidth,roadWidth:c.roadWidth,barrelLength:halfBarrel*2,innerRise:innerRiseLocal,outerHalfSpan:halfOuter,crownY:roadElevation-crownClearance,innerCrownY:roadElevation-crownClearance-wallThickness,waterSurfaceY:c.y,
    baseVertex,vertexCount:segments*16+8,parallel:c.parallel}));
  }
  return Object.freeze({positions:Object.freeze(positions),indices:Object.freeze(indices),crossings:Object.freeze(crossings),
