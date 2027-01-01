@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRoadEarthworkPlan } from '../src/openWorldRoadEarthworks.js';
+import { createRoadEarthworkPlan, conformRoadEarthworkRibbon } from '../src/openWorldRoadEarthworks.js';
 
 test('earthwork plan adds a broad outer verge beyond the road shoulder',()=>{
  const [plan]=createRoadEarthworkPlan([{points:[[0,0],[0,100]],width:9.2}]);
