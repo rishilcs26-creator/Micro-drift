@@ -17,7 +17,7 @@ export function createOpenWorldLandmarkForecourtPlan(buildings,{maxForecourts=24
   for(const side of [-1,1])planters.push(Object.freeze({x:x+sideX*plazaWidth*.34,z:z+sideZ*plazaWidth*.34,yaw:b.yaw,width:plazaWidth*.22,depth:1.5,height:.62,kind:'planter'}));
   const bollards=[];
   for(const side of [-1,1])for(const along of [-.38,.38])bollards.push(Object.freeze({
-   x:approachX+sideX*along*plazaWidth,z:approachZ+sideZ*along*plazaWidth,yaw:b.yaw,width:.24,depth:.24,height:.82,kind:'bollard'
+   x:approachX+sideX*along*Math.min(6,plazaWidth*.34)*2,z:approachZ+sideZ*along*Math.min(6,plazaWidth*.34)*2,yaw:b.yaw,width:.24,depth:.24,height:.82,kind:'bollard'
   }));
   const plinthDistance=b.depth*.5+minClearance+plazaDepth*.28;
   const plinthX=b.x+frontX*plinthDistance,plinthZ=b.z+frontZ*plinthDistance;
