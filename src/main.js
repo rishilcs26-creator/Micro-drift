@@ -150,6 +150,7 @@ import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './o
 import { createOpenWorldSettlementStreetscape } from './openWorldSettlementStreetscape.js?v=build-350-pedestrian-network-1';
 import { createOpenWorldSettlementLightingPlan } from './openWorldSettlementLighting.js?v=build-353-settlement-lighting-1';
 import { createOpenWorldSettlementFurniturePlan } from './openWorldSettlementFurniture.js?v=build-354-settlement-furniture-1';
+import { createOpenWorldSettlementDrainagePlan } from './openWorldSettlementDrainage.js?v=build-356-settlement-drainage-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
 import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=build-522-safe-spatial-cell-indexes-2';
 import { disposeUniqueSceneResources } from './sceneResourceDisposal.js?v=build-523-deduplicated-scene-resource-disposal-1';
@@ -2282,6 +2283,24 @@ function buildWorld() {
     }
     getOpenWorldRuntimeState().settlementFurnitureReport={
       unitCount:settlementFurniture.unitCount,truncated:settlementFurniture.truncated
+    };
+    // Curbside drainage grates add small-scale road infrastructure without changing collision.
+    const settlementDrainage=createOpenWorldSettlementDrainagePlan(openWorldLayout.settlementFabric?.paths||[]);
+    const settlementDrainageMaterial=mat(0x252b2b,.58,.62);
+    const settlementDrainageRibMaterial=mat(0x65706c,.48,.72);
+    for(const grate of settlementDrainage.grates){
+      const ground=sampleOpenWorldGroundHeight(grate.x,grate.z),gy=Number.isFinite(ground)?ground:0;
+      addBox(scene,grate.width,.045,grate.length,settlementDrainageMaterial,
+        grate.x,gy+.045,grate.z,0,grate.yaw,0);
+      for(let rib=-2;rib<=2;rib++){
+        const offset=rib*.115;
+        addBox(scene,.035,.052,grate.length*.88,settlementDrainageRibMaterial,
+          grate.x+Math.cos(grate.yaw)*offset,gy+.072,
+          grate.z-Math.sin(grate.yaw)*offset,0,grate.yaw,0);
+      }
+    }
+    getOpenWorldRuntimeState().settlementDrainageReport={
+      grateCount:settlementDrainage.grateCount,truncated:settlementDrainage.truncated
     };
     for(const stripe of settlementStreetscape.crosswalks){
       const ground=sampleOpenWorldGroundHeight(stripe.x,stripe.z);
