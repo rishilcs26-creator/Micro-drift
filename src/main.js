@@ -2376,6 +2376,7 @@ function buildWorld() {
      shader.uniforms.uGroundMesoScale={value:groundDetail.mesoScale};
      shader.uniforms.uGroundMicroScale={value:groundDetail.microScale};
      shader.uniforms.uGroundMacroVariation={value:groundProfile.macroVariation};
+     shader.uniforms.uGroundErosionStrength={value:groundProfile.erosionStrength};
      shader.uniforms.uGroundBiomeTint={value:new THREE.Color(groundProfile.tint)};
      shader.uniforms.uGroundBiomeTintStrength={value:groundProfile.tintStrength};
      shader.uniforms.uGroundWetness={value:0};
@@ -2384,20 +2385,28 @@ function buildWorld() {
      groundMaterial.userData.groundDetailShader=shader;
      shader.vertexShader='varying vec3 vMacroGroundWorld;\n'+shader.vertexShader;
      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 macroGroundWorldPosition = modelMatrix * vec4(transformed, 1.0);\nvMacroGroundWorld = macroGroundWorldPosition.xyz;');
-     shader.fragmentShader='varying vec3 vMacroGroundWorld;\nuniform float uGroundMacroScale;\nuniform float uGroundMesoScale;\nuniform float uGroundMicroScale;\nuniform float uGroundMacroVariation;\nuniform vec3 uGroundBiomeTint;\nuniform float uGroundBiomeTintStrength;\nuniform float uGroundWetness;\nuniform float uGroundPuddleIntensity;\nuniform float uGroundSheen;\n'+shader.fragmentShader;
+     shader.fragmentShader='varying vec3 vMacroGroundWorld;\nuniform float uGroundMacroScale;\nuniform float uGroundMesoScale;\nuniform float uGroundMicroScale;\nuniform float uGroundMacroVariation;\nuniform float uGroundErosionStrength;\nuniform vec3 uGroundBiomeTint;\nuniform float uGroundBiomeTintStrength;\nuniform float uGroundWetness;\nuniform float uGroundPuddleIntensity;\nuniform float uGroundSheen;\n'+shader.fragmentShader;
      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nfloat macroGroundHash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\nfloat macroGroundNoise(vec3 p){\n vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);\n float n000=macroGroundHash(i),n100=macroGroundHash(i+vec3(1.0,0.0,0.0));\n float n010=macroGroundHash(i+vec3(0.0,1.0,0.0)),n110=macroGroundHash(i+vec3(1.0,1.0,0.0));\n float n001=macroGroundHash(i+vec3(0.0,0.0,1.0)),n101=macroGroundHash(i+vec3(1.0,0.0,1.0));\n float n011=macroGroundHash(i+vec3(0.0,1.0,1.0)),n111=macroGroundHash(i+vec3(1.0,1.0,1.0));\n return mix(mix(mix(n000,n100,f.x),mix(n010,n110,f.x),f.y),mix(mix(n001,n101,f.x),mix(n011,n111,f.x),f.y),f.z);\n}');
      const groundNoiseInputs=`float groundMacro = macroGroundNoise(vMacroGroundWorld * uGroundMacroScale);
 float groundMeso = macroGroundNoise(vMacroGroundWorld * uGroundMesoScale);
 float groundMicro = macroGroundNoise(vMacroGroundWorld * uGroundMicroScale);
 float groundGrain = macroGroundNoise(vMacroGroundWorld * 3.7);
 float puddleNoise = macroGroundNoise(vMacroGroundWorld * vec3(0.055,0.018,0.055) + vec3(13.7,0.0,4.2));
-float puddleMask = smoothstep(0.58,0.76,puddleNoise) * uGroundPuddleIntensity;`;
+float puddleMask = smoothstep(0.58,0.76,puddleNoise) * uGroundPuddleIntensity;
+float groundFlowField = macroGroundNoise(vMacroGroundWorld * vec3(0.00135,0.0,0.00135) + vec3(17.3,0.0,9.1));
+float groundFlowAngle = (groundFlowField - 0.5) * 1.15;
+vec2 groundFlowAxis = vec2(cos(groundFlowAngle),sin(groundFlowAngle));
+vec2 groundFlowCoords = vec2(dot(vMacroGroundWorld.xz,groundFlowAxis),dot(vMacroGroundWorld.xz,vec2(-groundFlowAxis.y,groundFlowAxis.x)));
+float groundErosionWarp = macroGroundNoise(vMacroGroundWorld * vec3(0.0027,0.0,0.0027) + vec3(3.7,0.0,21.4));
+float groundErosionField = macroGroundNoise(vec3(groundFlowCoords.x*0.026+(groundErosionWarp-0.5)*2.4,0.0,groundFlowCoords.y*0.0045));
+float groundErosionRill = 1.0-smoothstep(0.012,0.065,abs(groundErosionField-0.53));
+float groundErosionShoulder = 1.0-smoothstep(0.055,0.17,abs(groundErosionField-0.53));`;
      // Three.js r168 evaluates color_fragment before roughnessmap_fragment.
      // Declare shared terrain noise inputs at the colour stage so both stages can use them.
-     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+groundNoiseInputs+'\nfloat groundTone = 1.0 + ((groundMacro - 0.5) * 0.18 + (groundMeso - 0.5) * 0.09 + (groundMicro - 0.5) * 0.035 + (groundGrain - 0.5) * 0.018) * uGroundMacroVariation;\ndiffuseColor.rgb *= groundTone;\ndiffuseColor.rgb *= mix(vec3(1.0),uGroundBiomeTint,uGroundBiomeTintStrength);\nfloat groundDampTint = clamp(uGroundWetness * 0.12 + puddleMask * 0.18, 0.0, 0.28);\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.82,0.90,0.96), groundDampTint);');
-     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (groundMeso - 0.5) * 0.07 + (groundMicro - 0.5) * 0.045 - uGroundSheen * (0.2 + puddleMask * 0.34), 0.32, 1.0);');
+     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+groundNoiseInputs+'\nfloat groundTone = 1.0 + ((groundMacro - 0.5) * 0.18 + (groundMeso - 0.5) * 0.09 + (groundMicro - 0.5) * 0.035 + (groundGrain - 0.5) * 0.018) * uGroundMacroVariation;\ndiffuseColor.rgb *= groundTone;\ndiffuseColor.rgb *= 1.0-groundErosionRill*uGroundErosionStrength*0.17;\ndiffuseColor.rgb *= 1.0+max(0.0,groundErosionShoulder-groundErosionRill)*uGroundErosionStrength*0.025;\ndiffuseColor.rgb *= mix(vec3(1.0),uGroundBiomeTint,uGroundBiomeTintStrength);\nfloat groundDampTint = clamp(uGroundWetness * 0.12 + puddleMask * 0.18, 0.0, 0.28);\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.82,0.90,0.96), groundDampTint);');
+     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (groundMeso - 0.5) * 0.07 + (groundMicro - 0.5) * 0.045 + groundErosionRill*uGroundErosionStrength*0.1 - uGroundSheen * (0.2 + puddleMask * 0.34), 0.32, 1.0);');
     };
-    groundMaterial.customProgramCacheKey=()=> 'macro-drift-ground-detail-moisture-biome-tint-pbr-5';
+    groundMaterial.customProgramCacheKey=()=> 'macro-drift-ground-detail-moisture-biome-tint-erosion-pbr-6';
     const blendedGround=new THREE.Mesh(groundGeometry,groundMaterial);
     blendedGround.name='open-world-blended-natural-ground';
     blendedGround.receiveShadow=false;blendedGround.castShadow=false;
