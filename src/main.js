@@ -203,7 +203,7 @@ import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=mount
 import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mountain-road-meadow-clearance-1';
 import { createMountainStreamPlan, auditMountainStreamFlow } from './openWorldMountainStreams.js?v=mountain-road-stream-crossings-1';
 import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=downhill-waterfall-direction-2&build-577-bank-ranges-1';
-import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?v=mountain-stream-pools-1';
+import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?v=build-276-terrain-conforming-banks-1';
 import { createMountainPoolWetRockPlan } from './openWorldMountainWetRocks.js?v=mountain-wet-rocks-1';
 import { createMountainWaterfallSprayPlan } from './openWorldWaterfallSpray.js?v=waterfall-spray-1';
 import { createWaterfallFlowConfig } from './openWorldWaterfallFlow.js?v=waterfall-flow-1';
@@ -1811,7 +1811,7 @@ function buildWorld() {
     });
     // Natural pools widen the quiet low points of each mountain stream.
     // Pool water and shore shelves are each combined into one lightweight mesh.
-    const poolPlan=createMountainStreamPoolPlan({paths:streamPlan.paths,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+6629,maxPools:4,minRadius:11,maxRadius:24,shoreWidth:3.5,segments:20});
+    const poolPlan=createMountainStreamPoolPlan({paths:streamPlan.paths,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+6629,maxPools:4,minRadius:11,maxRadius:24,shoreWidth:3.5,segments:20,terrainHeightAt:(x,z)=>typeof getOpenWorldRuntimeState().terrainHeightSampler==='function'?getOpenWorldRuntimeState().terrainHeightSampler(x,z):0});
     const poolWaterGeometry=new THREE.BufferGeometry();
     poolWaterGeometry.setAttribute('position',new THREE.Float32BufferAttribute(poolPlan.waterPositions,3));
     poolWaterGeometry.setIndex(poolPlan.waterIndices);poolWaterGeometry.computeVertexNormals();poolWaterGeometry.computeBoundingSphere();
