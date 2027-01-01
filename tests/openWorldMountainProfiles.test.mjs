@@ -23,6 +23,7 @@ test('main world generation routes regional geology into mountains, strata and c
  assert.match(source,/angularSpread:mountainProfile\.angularSpread/);
  assert.match(source,/geologyAmplitude:mountainProfile\.geologyAmplitude/);
  assert.match(source,/mat\(mountainProfile\.mountainColor/);
- assert.match(source,/rockGeometry\.setAttribute\('color',new THREE\.Float32BufferAttribute\(rockStrata\.colors,3\)\)/);\n assert.match(source,/new THREE\.MeshStandardMaterial\(\{color:mountainProfile\.rockColor,vertexColors:true,roughness:\.98,metalness:0\}\)/);
+ assert.match(source,/rockGeometry\.setAttribute\('color',new THREE\.Float32BufferAttribute\(rockStrata\.colors,3\)\)/);
+ assert.match(source,/new THREE\.MeshStandardMaterial\(\{color:mountainProfile\.rockColor,vertexColors:true,roughness:\.98,metalness:0\}\)/);
  assert.match(source,/palette:mountainProfile\.cliffPalette/);
 });
