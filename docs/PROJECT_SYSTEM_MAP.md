@@ -1,3 +1,9 @@
+## Build 358: residential property fences and entrance gates
+
+- Adds deterministic perimeter fence plans for residential and farmstead buildings, with two horizontal rail courses, corner/side posts and a deliberate vehicle-width entrance opening framed by gate posts.
+- Fence and post geometry is terrain-sampled and rendered through the existing static box batching path. Lot counts and caps are exposed in runtime diagnostics; only residential/farmstead buildings are included.
+- Regression tests cover deterministic plans, bounded lot counts, entrance openings, rail courses, malformed settings and runtime integration. No road, vehicle, collision or handling systems are changed. Target-PC inspection and profiling remain pending.
+
 ## Build 356: settlement curbside drainage
 
 - Adds deterministic drainage-grate placements along outer settlement street curbs, with spacing and junction-clearance checks and a strict fixture cap.
