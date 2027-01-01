@@ -13,7 +13,7 @@ const densityNoise=(x,z,seed,scale)=>{
 function makeTreeIndex(trees,cellSize=24){
  const cells=new Map();
  for(const tree of trees){
-  if(!tree||![tree.x,tree.z,tree.scale].every(Number.isFinite))continue;
+  if(!tree||![tree.x,tree.z,tree.scale].every(Number.isFinite)||tree.scale<=0)continue;
   const x=Math.floor(tree.x/cellSize),z=Math.floor(tree.z/cellSize),key=x+','+z;
   let bucket=cells.get(key);if(!bucket){bucket=[];cells.set(key,bucket);}bucket.push(tree);
  }
@@ -81,6 +81,7 @@ export function createOpenWorldForestUnderstoryPlan({
   for(let dz=-1;dz<=1&&clear;dz++)for(let dx=-1;dx<=1&&clear;dx++)
    for(const other of cells.get((cx+dx)+','+(cz+dz))||[])if(Math.hypot(item.x-other.x,item.z-other.z)<minSpacing){clear=false;break;}
   if(!clear)continue;
+  if(plants.length>=maxCount)break;
   plants.push(Object.freeze({x:item.x,y:item.y,z:item.z,slope:item.slope,canopyCover:item.canopyCover,scale:item.scale,rotation:item.rotation,variant:item.variant}));
   const key=cx+','+cz;let bucket=cells.get(key);if(!bucket){bucket=[];cells.set(key,bucket);}bucket.push(item);
   if(plants.length>=maxCount)break;
