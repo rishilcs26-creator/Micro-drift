@@ -196,7 +196,7 @@ test('MSP road graph is built from selected open-world centreline data and expos
 
 test('MSP terrain LOD lifecycle uses the spatial generation adapter',()=>{
   assert.match(main,/mspTerrainLodLifecycle/);
-  assert.match(main,/build-600-spatial-terrain-chunk-keys-1/);
+  assert.match(main,/build-324-terrain-lod-apply-rollback-1/);
   assert.match(main,/return previousGeometry/);
 });
 
