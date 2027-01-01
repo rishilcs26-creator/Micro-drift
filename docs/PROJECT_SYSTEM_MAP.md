@@ -1,3 +1,18 @@
+## Build 295: complementary dithered vegetation LOD transitions
+
+- Far-density tree proxies now fade in across the existing detail-distance band while full-detail instances fade out with the complementary screen-space dither pattern. Both representations use the same pixel-space noise threshold with inverted discard tests, avoiding a hard binary geometry swap.
+- The fade uses a bounded smoothstep distance weight. Detailed and proxy instances retain their existing deterministic spatial sampling, instance transforms, shared material, wind animation, cell visibility budgets and hysteresis for whole-cell streaming.
+- Per-object render callbacks update the shared material's fade and role uniforms immediately before each draw; no per-batch material clones or additional geometry are introduced. Shader insertion preserves pre-existing foliage material hooks and extends the program cache key.
+- Regression covers fade endpoints/midpoint, malformed ranges, complementary shader coverage, shared-material uniform binding, visibility transition rollback, and runtime integration. Target-PC inspection with the actual renderer/anti-aliasing settings and GPU profiling remain required.
+- Research basis: [Cesium's complementary dithered LOD transitions](https://cesium.com/blog/2022/10/20/smoother-lod-transitions-in-cesium-for-unreal/) describes paired inverse screen-space masks; [Three.js Material](https://threejs.org/docs/pages/Material.html) documents shader compilation hooks and per-object render callbacks.
+
+## Build 294: complete removal of the autonomous QA test-car fleet
+
+- Removed the production QA fleet runtime, per-map autonomous test-car simulation, scheduler, route/survey planners, checkpoint persistence, debug globals and fleet telemetry. The removed fleet no longer spawns or simulates during normal gameplay.
+- Deleted the fleet-only runtime modules and dedicated tests, removed the retired fleet cache tokens from both game entrypoints, and clear the legacy fleet checkpoint keys at startup to prevent old saved fleet state from resuming.
+- Added regression guards against reintroducing the production QA fleet. Player vehicles, vehicle physics, and the separate ambient road-traffic gameplay system are preserved.
+- Full regression passed with 1,752 tests and zero failures. The exact merged commit passed GitHub Pages deployment and original vehicle GLB delivery verification.
+
 ## Build 292: shared terrain datum for complete tree transforms
 
 - Tree species grouping now preserves the terrain planner's sampled ground elevation alongside position, scale, rotation and palette. Canopy instance placement consumes that retained elevation, matching the trunk base and avoiding a second terrain-height query during scene construction.

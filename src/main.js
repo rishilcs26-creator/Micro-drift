@@ -127,7 +127,7 @@ import { createOpenWorldGrassPlan } from './openWorldGrass.js?v=wind-swept-roads
 import { partitionOpenWorldInstances } from './openWorldInstanceBatches.js?v=build-522-safe-spatial-cell-indexes-1';
 import { createOpenWorldInstanceLodPlan } from './openWorldInstanceLod.js?v=far-field-instance-density-lod-1';
 import { getOpenWorldVegetationLodProfile } from './openWorldVegetationLodProfile.js?v=biome-vegetation-streaming-profile-1';
-import { createOpenWorldVisibilityBatch, updateOpenWorldVisibilityBatchesBudgeted } from './openWorldVegetationVisibility.js?v=vegetation-visibility-sweep-gate-552-1';
+import { createOpenWorldVisibilityBatch, updateOpenWorldVisibilityBatchesBudgeted } from './openWorldVegetationVisibility.js?v=vegetation-visibility-sweep-gate-552-1&build-295-dithered-vegetation-lod-transitions-1';
 import { createOpenWorldVisibilitySweepGate } from './openWorldVisibilitySweepGate.js?v=coalesced-vegetation-sweep-gate-1';
 import { getOpenWorldGroundCoverProfile } from './openWorldGroundCover.js?v=biome-ground-cover-density-1';
 import { createOpenWorldWildflowerPlan } from './openWorldWildflowers.js?v=destination-wildflower-meadows-1';
@@ -135,6 +135,7 @@ import { createOpenWorldGeologyPlan } from './openWorldGeology.js?v=roadside-geo
 import { createOpenWorldShrubPlan } from './openWorldShrubs.js?v=destination-roadside-shrubbery-1';
 import { createOpenWorldTreeSpeciesPlan } from './openWorldTreeSpecies.js?v=destination-tree-species-1';
 import { getOpenWorldCanopyProxyGeometryProfile, getOpenWorldTrunkProxyGeometryProfile } from './openWorldVegetationProxyGeometry.js?v=build-293-far-field-vegetation-geometry-lod-1';
+import { installOpenWorldVegetationLodFade, bindOpenWorldVegetationLodFade } from './openWorldVegetationLodFade.js?v=build-295-dithered-vegetation-lod-transitions-1';
 import { createOpenWorldArchitecturePlan, buildOpenWorldArchitecture } from './openWorldArchitecture.js?v=build-269-grounded-architecture-1';
 import { createOpenWorldArchitectureColliders } from './openWorldArchitectureCollision.js?v=build-490-destination-building-collisions-1';
 import { createOpenWorldArchitectureLodCells } from './openWorldArchitectureLod.js?v=build-522-safe-spatial-cell-indexes-2';
@@ -324,6 +325,11 @@ function addOpenWorldVegetationBatch(mesh,cell,{cellSize=500,enterDistance=1800,
       proxyMesh.castShadow=false;proxyMesh.receiveShadow=false;proxyMesh.computeBoundingSphere();proxyMesh.visible=false;
       scene.add(proxyMesh);
     }
+  }
+  if(proxyMesh){
+    installOpenWorldVegetationLodFade(mesh.material);
+    bindOpenWorldVegetationLodFade(mesh,{role:'detail'});
+    bindOpenWorldVegetationLodFade(proxyMesh,{role:'proxy'});
   }
   const batch=createOpenWorldVisibilityBatch(mesh,cell,{cellSize,enterDistance,exitDistance,proxyMesh,detailDistance,detailExitDistance});
   getWorldEnvironmentState('vegetationVisibility')?.batches.push(batch);
