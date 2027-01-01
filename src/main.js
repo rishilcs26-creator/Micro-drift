@@ -4194,10 +4194,20 @@ function createDriftSmoke(){
   geometry.setAttribute('aSmokeAge',new THREE.BufferAttribute(ages,1).setUsage(THREE.DynamicDrawUsage));
   geometry.setAttribute('aSmokeSeed',new THREE.BufferAttribute(seeds,1).setUsage(THREE.DynamicDrawUsage));
   geometry.setAttribute('aSmokeScale',new THREE.BufferAttribute(scales,1).setUsage(THREE.DynamicDrawUsage));
-  const material=new THREE.PointsMaterial({size:.34,sizeAttenuation:true,vertexColors:true,transparent:true,opacity:.38,depthWrite:false,blending:THREE.NormalBlending});
+  const smokeCanvas=document.createElement('canvas');smokeCanvas.width=smokeCanvas.height=64;
+  const smokeContext=smokeCanvas.getContext('2d');
+  const smokeGradient=smokeContext.createRadialGradient(32,32,3,32,32,31);
+  smokeGradient.addColorStop(0,'rgba(255,255,255,.88)');
+  smokeGradient.addColorStop(.38,'rgba(255,255,255,.68)');
+  smokeGradient.addColorStop(.72,'rgba(255,255,255,.24)');
+  smokeGradient.addColorStop(1,'rgba(255,255,255,0)');
+  smokeContext.fillStyle=smokeGradient;smokeContext.fillRect(0,0,64,64);
+  const smokeTexture=new THREE.CanvasTexture(smokeCanvas);smokeTexture.generateMipmaps=false;
+  smokeTexture.minFilter=THREE.LinearFilter;smokeTexture.magFilter=THREE.LinearFilter;
+  const material=new THREE.PointsMaterial({map:smokeTexture,size:.34,sizeAttenuation:true,vertexColors:true,transparent:true,alphaTest:.012,opacity:.38,depthWrite:false,blending:THREE.NormalBlending});
   if(pcGraphicsDevice)configurePCVolumetricSmoke(material,pcGraphicsProfile);else if(mobileGraphics)configureMobileVolumetricSmoke(material,mobilePerformanceState.qualityTier);
   const points=new THREE.Points(geometry,material);points.name='pooled-drift-tyre-smoke';points.frustumCulled=false;scene.add(points);
-  driftSmoke={geometry,points,material,positions,colors,ages,seeds,scales,particles:Array.from({length:smokePoolSize},()=>({life:0,maxLife:1.25,x:0,y:0,z:0,vx:0,vy:0,vz:0,r:.34,g:.36,b:.38,seed:Math.random(),size:1}))};
+  driftSmoke={geometry,points,material,smokeTexture,positions,colors,ages,seeds,scales,particles:Array.from({length:smokePoolSize},()=>({life:0,maxLife:1.25,x:0,y:0,z:0,vx:0,vy:0,vz:0,r:.34,g:.36,b:.38,seed:Math.random(),size:1}))};
   smokeClock=0;
 }
 function emitDriftSmoke(x,z,yaw,side,speed,wetness=0){

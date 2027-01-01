@@ -3205,3 +3205,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - A source-level inspection found the roadside grass instancing pass used `grassNormal` without declaring it; the earlier `grassUp` correction did not cover this separate scratch vector.
 - `grassNormal` is initialized once beside `grassUp` at the top of `buildWorld()` and reused for terrain-normal alignment, avoiding per-blade vector allocation.
 - Regression verifies the shared declaration exists in `buildWorld()` and precedes all references. The entry-module URL is cache-busted so deployed clients fetch the corrected module.
+
+
+## Runtime visual stability — soft drift-smoke fallback (Build 670)
+
+- Drift smoke now uses a shared radial-alpha canvas texture in addition to the existing PC/mobile volumetric shader patches. If a device fails to compile or apply a custom point-sprite shader, the base Three.js material still renders soft-edged smoke rather than square quads.
+- The existing bounded particle pool, per-particle age/scale attributes, surface response and PC/mobile volumetric shading remain intact.
+- Regression coverage verifies the smoke texture is radial-alpha, attached to the PointsMaterial, and retains the shader configuration hooks.
+- Recording review identified square particles around the car; this change addresses the drift-smoke fallback path. It does not claim to fix the separate broad/flat terrain appearance or vehicle grounding.
