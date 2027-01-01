@@ -1,3 +1,10 @@
+## Slope-aware clustered roadside meadows — Build 275
+
+- Reworked roadside grass placement into denser, deterministic candidate sampling with a smooth world-space density field. The field creates irregular meadow patches rather than evenly spaced roadside tufts; a bounded Poisson-style spacing pass keeps individual clumps separated.
+- Candidate points are filtered against the existing road-clearance envelope and destination district footprints, then checked against the authoritative ground-height sampler using central-difference slope estimates. Steep or invalid terrain samples are rejected before instance creation.
+- Runtime continues to use the existing instanced grass geometry, biome-specific blade profiles, wind shader and vegetation visibility batches. No per-tuft meshes, collision bodies, road geometry, vehicle contact or terrain height are changed.
+- Regression coverage checks determinism, density caps, road/district clearance, spacing, slope rejection and invalid terrain samples. This is a roadside vegetation-density improvement, not a claim of complete off-road biome coverage.
+
 ## Paired terrain-conforming roadside swales — Build 274
 
 - Expanded runoff channels from one alternating side per selected road to paired shallow swales on both sides of each selected road, preserving the six-road selection cap.
