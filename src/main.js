@@ -5311,7 +5311,7 @@ function runFrameBody(dt){
       if(state.throttle>.04){state.neutral=false;if(!state.reverse&&!state.autoSequential&&state.manualGear<=0){state.manualGear=1;state.autoSequential=true;}}
     }
     simBot.beforeStep(dt);
-    const raceInputLocked=activeGameMode==='race'&&(raceCountdown>0||raceGoTimer>0);
+    const raceInputLocked=activeGameMode==='race'&&raceCountdown>0; // release driving input on the exact GO transition
     const sim=engine.step(dt,{
       ramps:activeGameMode==='openWorld'?stuntRamps:(stuntRamp?[stuntRamp]:[]),
       throttle:raceInputLocked?0:(state.brake?0:state.throttle),
