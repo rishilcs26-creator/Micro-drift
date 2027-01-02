@@ -25,7 +25,7 @@ test('basin heading follows channel direction and placement is deterministic',()
 
 test('skips malformed channels, handles invalid terrain samples and enforces caps',()=>{
  const plan=createRoadDrainageSettlingBasinPlan([...channels,null,{startX:NaN}],{maxBasins:1,terrainHeightAt:()=>NaN});
- assert.equal(plan.count,1);assert.equal(plan.truncatedCount,2);assert.equal(plan.basins[0].y,0);
+ assert.equal(plan.count,1);assert.equal(plan.truncatedCount,2);assert.equal(plan.capTruncatedCount,1);assert.equal(plan.basins[0].y,0);
  assert.equal(createRoadDrainageSettlingBasinPlan(channels,{maxBasins:0}).count,0);
 });
 
