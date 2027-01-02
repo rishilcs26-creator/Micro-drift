@@ -7,3 +7,8 @@ test('reverse is gated at low speed and suppresses brake',()=>{const p=makePad({
 test('buttons emit one action per press edge',()=>{const p=makePad({buttons:{9:{pressed:true},3:{pressed:true},5:{pressed:true}}});let actions=[];const c=createGamepadController({getGamepads:()=>[p],onAction:a=>actions.push(a)});c.poll();c.poll();assert.deepEqual(actions,['pause','camera','shiftUp']);p.buttons[9].pressed=false;p.buttons[3].pressed=false;p.buttons[5].pressed=false;c.poll();p.buttons[9].pressed=true;p.buttons[3].pressed=true;p.buttons[5].pressed=true;c.poll();assert.deepEqual(actions,['pause','camera','shiftUp','pause','camera','shiftUp']);});
 test('disconnect returns neutral controls',()=>{let pads=[makePad()];const c=createGamepadController({getGamepads:()=>pads});assert.equal(c.poll().active,true);pads=[];const v=c.poll();assert.equal(v.active,false);assert.equal(v.throttle,0);assert.equal(v.steer,0);assert.equal(c.connected,false);});
 test('malformed axes and button values remain finite',()=>{const v=sampleGamepad({axes:[NaN,Infinity],buttons:[{pressed:false,value:NaN}]});for(const x of [v.steer,v.throttle,v.brake])assert.ok(Number.isFinite(x));});
+
+test('boost face button does not act as an accelerator',()=>{
+ const p=makePad({buttons:{2:{pressed:true,value:1}}});
+ const v=sampleGamepad(p,0);assert.equal(v.boost,true);assert.equal(v.throttle,0);
+});
