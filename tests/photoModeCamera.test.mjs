@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {photoFocalLengthToFov,photoHourToElapsedSeconds,photoElapsedSecondsToHour,clampPhotoRollDegrees} from '../src/photoModeCamera.js';
 test('photo lens presets map focal length to the expected field of view',()=>{
  const wide=photoFocalLengthToFov(24),normal=photoFocalLengthToFov(35),tele=photoFocalLengthToFov(85);
- assert.ok(wide>normal&&normal>tele);assert.ok(wide>70&&wide<80);assert.ok(Math.abs(normal-54.4)<.5);assert.ok(tele>20&&tele<30);
+ assert.ok(wide>normal&&normal>tele);assert.ok(wide>50&&wide<60);assert.ok(Math.abs(normal-37.8)<.5);assert.ok(tele>15&&tele<20);
 });
 test('photo lens and sun-hour helpers clamp invalid inputs safely',()=>{
  assert.ok(Number.isFinite(photoFocalLengthToFov(NaN)));
