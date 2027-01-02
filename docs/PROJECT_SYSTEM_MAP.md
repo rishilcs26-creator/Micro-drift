@@ -1,3 +1,10 @@
+## Time-sliced vegetation visibility telemetry — Build 1276
+
+- Adds a read-only snapshot of vegetation visibility batch coverage, active/hidden batches, far-density proxy visibility and active complementary crossfade transitions.
+- Exposes the latest round-robin slice's processed/changed counts, elapsed wall time, deferred work and budget-exceeded state so mobile and PC QA can distinguish a healthy incremental sweep from an incomplete backlog.
+- Integrates the snapshot into `window.__macroDriftRuntime.snapshot()` without changing the visibility scheduler, update budget, scene graph, render path or player physics.
+- Adds regression coverage for empty state, missing sweep data, proxy/crossfade counts and completed/deferred sweep reporting. Values describe visibility-controller state, not measured GPU savings or visual proof.
+
 ## Weather colour scratch reuse — Build 1275
 
 - Moves recurring wet-road-marking and fog/background blend colours into a per-world reusable Three.js scratch set, removing repeated colour-object construction from the open-world weather update loop.
