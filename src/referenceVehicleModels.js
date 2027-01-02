@@ -2,7 +2,7 @@ import {inspectVehicleAsset,measureReferenceVehicleBounds} from './vehicleAssetD
 import {validateReferenceVehicleRuntime} from './vehicleRuntimeQuality.js';
 import {createVehicleFitDiagnostics} from './vehicleFitDiagnostics.js';
 import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js?v=build-259-multi-island-wheel-recovery-1';
-import {validateReferenceVehicleWheelRig} from './vehicleWheelRuntimeValidation.js?v=build-1271-pivot-mesh-isolation';
+import {validateReferenceVehicleWheelRig} from './vehicleWheelRuntimeValidation.js?v=build-1282-four-wheel-count-gate-1';
 let loaderPromise=null;
 let mobileManifestPromise=null;
 export function resolveReferenceVehicleAssetUrl(vehicleId,mobileOptimized=false,moduleUrl=import.meta.url){
@@ -304,7 +304,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
    try{
     attemptedWheelRecovery=segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters,wheelEnvelope:entry.wheelEnvelope});
     if(attemptedWheelRecovery.loaded){
-     const runtimeValidation=validateReferenceVehicleWheelRig(model,chassis,{THREE:THREE_NS,wheelNodeNames:attemptedWheelRecovery.wheelNodeNames});
+     const runtimeValidation=validateReferenceVehicleWheelRig(model,chassis,{THREE:THREE_NS,wheelNodeNames:attemptedWheelRecovery.wheelNodeNames,expectedWheelCount:4});
      attemptedWheelRecovery={...attemptedWheelRecovery,runtimeValidation};
      if(!runtimeValidation.valid){restoreWheelRecoveryState(model,chassis,wheelRecoveryState);attemptedWheelRecovery={...attemptedWheelRecovery,loaded:false,reason:'runtime-wheel-pivot-validation-failed',detail:runtimeValidation.failures.join('; ')};}
     }else restoreWheelRecoveryState(model,chassis,wheelRecoveryState);
