@@ -255,6 +255,7 @@ import { createMountainScreePlan } from './openWorldMountainScree.js?v=build-394
 import { createMountainStreamPlan, auditMountainStreamFlow } from './openWorldMountainStreams.js?v=mountain-road-stream-crossings-1';
 import { createMountainStreamCrossingPlan } from './openWorldMountainStreamCrossings.js?v=build-308-stone-arch-stream-crossings-1';
 import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=build-345-exact-stream-surface-runtime-1';
+import { createMountainStreamGravelBarPlan } from './openWorldMountainStreamGravelBars.js?v=build-395-stream-gravel-bars-1';
 import { createMountainRiparianPlan } from './openWorldMountainRiparian.js?v=build-346-exact-riparian-facets-1';
 import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?v=build-345-exact-stream-surface-runtime-1';
 import { createMountainPoolWetRockPlan } from './openWorldMountainWetRocks.js?v=build-345-exact-stream-surface-runtime-1';
@@ -2218,6 +2219,18 @@ function buildWorld() {
     streamBankGeometry.setIndex(streamDetail.bankIndices);streamBankGeometry.computeVertexNormals();streamBankGeometry.computeBoundingSphere();
     const streamBankMesh=new THREE.Mesh(streamBankGeometry,mat(waterMaterialProfile.bankColor,.99,0));
     streamBankMesh.name='open-world-mountain-stream-natural-banks';streamBankMesh.castShadow=false;streamBankMesh.receiveShadow=true;scene.add(streamBankMesh);
+    // Shallow gravel shoals sit on the stream margins, following the exact terrain triangles.
+    // One vertex-coloured mesh avoids per-bar draw calls and remains outside road envelopes.
+    const mountainStreamGravelBars=createMountainStreamGravelBarPlan({paths:streamPlan.paths,terrainSurfacePlan:mountainBelt,roads:trackData.roads,roadIndex:mountainRoadIndex,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+3957,maxBars:24,minWidth:2.2,maxWidth:5.5,minLength:5,maxLength:13,roadClearance:12,maxSlope:26});
+    if(mountainStreamGravelBars.indices.length){
+      const mountainStreamGravelGeometry=new THREE.BufferGeometry();
+      mountainStreamGravelGeometry.setAttribute('position',new THREE.Float32BufferAttribute(mountainStreamGravelBars.positions,3));
+      mountainStreamGravelGeometry.setAttribute('color',new THREE.Float32BufferAttribute(mountainStreamGravelBars.colors,3));
+      mountainStreamGravelGeometry.setIndex(mountainStreamGravelBars.indices);mountainStreamGravelGeometry.computeVertexNormals();mountainStreamGravelGeometry.computeBoundingSphere();
+      const mountainStreamGravelMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0,side:THREE.DoubleSide});
+      const mountainStreamGravelMesh=new THREE.Mesh(mountainStreamGravelGeometry,mountainStreamGravelMaterial);
+      mountainStreamGravelMesh.name='open-world-mountain-stream-gravel-bars';mountainStreamGravelMesh.castShadow=false;mountainStreamGravelMesh.receiveShadow=true;scene.add(mountainStreamGravelMesh);
+    }
     const streamStoneGeometry=new THREE.IcosahedronGeometry(1,1),streamStoneMaterial=mat(waterMaterialProfile.rockColor,.96,0);
     const streamStoneTransform=new THREE.Object3D();
     partitionOpenWorldInstances(streamDetail.stones,{cellSize:500}).forEach(cell=>{
