@@ -1,3 +1,11 @@
+## Symmetric sunrise and sunset cinematic lighting — Build 1272
+
+- Replaces the one-sided dawn warmth window with a solar-elevation model that treats sunrise and sunset symmetrically.
+- Golden-hour warmth now peaks close to the horizon and fades toward both high noon and deep night, preventing a dawn-only tint and avoiding warm colour grading during midnight.
+- Keeps the existing graphics-tier warmth scaling, weather veil, key/fill balance and shadow-softness response intact; no additional lights, render passes, per-frame scene objects or GPU allocations are introduced.
+- Adds regression coverage for sunrise/sunset symmetry, noon/midnight neutrality, profile-scaled warmth and invalid-input safety.
+- This is a deterministic lighting-grade correction. Actual monitor calibration, weather transitions and target-PC visual approval remain outstanding.
+
 ## Wheel pivot visual isolation — Build 1271
 
 - The live four-wheel rig gate now traverses every wheel pivot subtree and rejects any unexpected visible mesh that would rotate with the tyre.
