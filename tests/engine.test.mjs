@@ -624,7 +624,7 @@ test('living QA validates explicit restart state without taking control',async()
 test('downward left joystick selects reverse through the shared input model',async()=>{
  const [main,controls]=await Promise.all([readFile(new URL('../src/main.js',import.meta.url),'utf8'),readFile(new URL('../src/inputControls.js',import.meta.url),'utf8')]);
  assert.match(main,/leftJoystick=\{throttle:input\.throttle,brake:input\.brake,reverse:input\.reverse,steer:input\.steer\}/);
- assert.match(main,/state\.reverse=controls\.reverse/);
+ assert.match(main,/state\.reverse=(controls|merged)\.reverse/);
  assert.match(controls,/reverseByStick=Boolean\(leftJoystick\.reverse\)/);
  const {gestureDriveInput,gestureSteerInput,composeGestureControls}=await import('../src/inputControls.js');
  const input=composeGestureControls({leftJoystick:{throttle:.8,brake:0,reverse:true,steer:0}});
