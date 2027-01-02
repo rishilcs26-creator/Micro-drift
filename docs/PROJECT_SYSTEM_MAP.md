@@ -3371,3 +3371,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Integrated up to 420 small faceted stones per map into 500 m regional instance cells using the existing vegetation visibility scheduler. The renderer applies destination rock coloration and normal-aligned transforms; no collision, terrain deformation, hydraulic simulation or vehicle-physics changes are introduced.
 - Added regression tests for deterministic seeding, finite dimensions and unit normals, malformed inputs, road/peak clearance, and renderer integration.
 - Visual close-range inspection and target-PC GPU/frame-time profiling remain outstanding.
+
+
+## Build 395 — mountain stream-margin gravel bars
+
+- Added `src/openWorldMountainStreamGravelBars.js`, which deterministically places shallow, irregular gravel shoals alongside valid routed mountain streams.
+- Every patch samples the exact continuous mountain-belt triangle surface and is rejected on missing/over-steep terrain or inside the shared road safety envelope. Placement, dimensions and mineral tones are seed-stable and bounded by a 24-bar per-map cap.
+- Renderer batches all patches into one vertex-coloured, double-sided static mesh with terrain-conforming heights; no per-bar draw calls, collision changes, stream-flow changes or vehicle-physics changes.
+- Added regression coverage for deterministic placement, exact terrain conformity, cap/input validation, road clearance and renderer integration.
+- Close-range visual inspection and target-PC GPU/frame-time profiling remain outstanding.
