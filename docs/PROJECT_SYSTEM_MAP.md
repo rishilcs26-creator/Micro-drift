@@ -1,3 +1,10 @@
+## Weather colour scratch reuse — Build 1275
+
+- Moves recurring wet-road-marking and fog/background blend colours into a per-world reusable Three.js scratch set, removing repeated colour-object construction from the open-world weather update loop.
+- Keeps dynamic night fog/background colours updated with `setHex` before blending; static mist and wet tint colours are reused without changing the existing response strengths or blend order.
+- Scratch colours are recreated with each world build, so map transitions cannot retain stale scene state. The mobile atmosphere sampling path and player simulation are unchanged.
+- Refreshes the main module cache token. Regression and runtime performance validation are pending; visual weather review across maps remains outstanding.
+
 ## Apply golden-hour atmospheric fog tint — Build 1274
 
 - Connects the previously calculated PC atmospheric golden-hour fog colour to the live scene fog, so the sunrise/sunset grade now affects both exposure and actual atmospheric colour.
