@@ -1,3 +1,10 @@
+## Outer settlement landmark identity
+
+- Adds one distinct, road-facing civic landmark to each of the eight outer settlement pockets: service-depot canopy/sign, clocktower, garden pergola and stunt gateway, repeated according to the existing district identity.
+- Landmark components are generated deterministically from settlement IDs and positions, oriented toward the regional centre/feeder-road approach, and terrain-sampled individually at render time.
+- The complete plan is capped at eight landmarks and uses static box scenery with shared materials; it adds no collision bodies, traffic actors, lights or per-frame simulation.
+- Regression coverage checks deterministic plans, all four distinct landmark families, finite terrain-aligned component transforms, hard caps and runtime wiring. Close-range target-PC visual review and GPU profiling remain outstanding.
+
 ## Rear-view mirror closing-traffic awareness
 
 - Rear-mirror contact samples now calculate longitudinal closing speed from relative player/vehicle velocity in the player's yaw frame; malformed or missing velocity remains explicitly unknown.
