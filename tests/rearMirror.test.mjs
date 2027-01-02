@@ -27,6 +27,6 @@ test('missing velocity remains unknown instead of fabricating a closing rate',()
  assert.equal(contact.closingSpeed,null);assert.equal(contact.closing,false);
 });
 test('player yaw rotates relative closing velocity into the forward axis',()=>{
- const [contact]=collectRearMirrorContacts({yaw:Math.PI/2,traffic:[{x:-10,z:0,vx:-5,vz:0}]});
+ const [contact]=collectRearMirrorContacts({yaw:Math.PI/2,traffic:[{x:-10,z:0,vx:5,vz:0}]});
  assert.ok(Math.abs(contact.closingSpeed-5)<1e-8);assert.equal(contact.closing,true);
 });
