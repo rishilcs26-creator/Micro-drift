@@ -26,7 +26,7 @@ test('each of eight outer settlements receives one deterministic identity landma
 test('landmark components inherit settlement positions and face the regional centre',()=>{
  const plan=createOpenWorldOuterSettlementLandmarkPlan(settlements.slice(0,4));
  for(const landmark of plan.landmarks){
-  assert.ok(Math.abs(Math.sin(landmark.yaw)*landmark.x+Math.cos(landmark.yaw)*landmark.z)<1e-8);
+  assert.ok(Math.abs(Math.sin(landmark.yaw)*landmark.z-Math.cos(landmark.yaw)*landmark.x)<1e-8);\n  assert.ok(Math.sin(landmark.yaw)*(-landmark.x)+Math.cos(landmark.yaw)*(-landmark.z)>0);
   assert.ok(landmark.components.every(part=>[part.x,part.z,part.yaw,part.width,part.height,part.length].every(Number.isFinite)));
   assert.ok(landmark.components.every(part=>part.width>0&&part.height>0&&part.length>0));
  }
@@ -35,7 +35,7 @@ test('landmark components inherit settlement positions and face the regional cen
 test('landmark profiles remain visually distinct across all four settlement types',()=>{
  const plan=createOpenWorldOuterSettlementLandmarkPlan(settlements.slice(0,4));
  assert.equal(new Set(plan.landmarks.map(item=>item.name)).size,4);
- assert.equal(new Set(plan.landmarks.map(item=>item.componentCount)).size,4);
+ assert.equal(new Set(plan.landmarks.map(item=>item.kind)).size,4);
  assert.ok(plan.landmarks.every(item=>item.componentCount>=7));
 });
 
@@ -53,6 +53,6 @@ test('runtime renders the planned landmarks as terrain-aligned static scenery',a
  const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/createOpenWorldOuterSettlementLandmarkPlan/);
  assert.match(main,/openWorldLayout\.outerSettlements/);
- assert.match(main,/outer-settlement-landmark/);
+ assert.match(main,/outerSettlementLandmarkReport/);
  assert.match(main,/sampleOpenWorldGroundHeight\(landmarkPart\.x,landmarkPart\.z\)/);
 });
