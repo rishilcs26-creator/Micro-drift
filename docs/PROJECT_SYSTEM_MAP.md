@@ -1,3 +1,10 @@
+## Vegetation visibility integrity diagnostics — Build 1279
+
+- Extends the existing read-only vegetation snapshot with missing detail-mesh counts, invalid LOD fade values and mismatches between controller visibility intent and actual mesh/proxy visibility flags.
+- Counts detailed and far-density representation mismatches without changing either representation, the crossfade algorithm, visibility update cadence or GPU resources.
+- Tightens completed-sweep reporting so an idle/reset cursor with stale or absent processed-work data cannot be mistaken for a completed pass.
+- Adds regression fixtures for valid crossfade state, missing meshes, invalid fade values, mismatched visibility flags, stale cursor state and completed sweeps. These are controller-state diagnostics, not screenshot-based visual validation.
+
 ## Vegetation diagnostics in autonomous QA reports — Build 1277
 
 - Connects the live vegetation visibility snapshot to SimBot's exported QA report and AI repair packet, including batch coverage, proxy/crossfade state, sweep time, deferred work and budget status.
