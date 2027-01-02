@@ -2,7 +2,7 @@
 
 - Adds deterministic, clustered boulder scatter across the continuous mountain belt, forming rocky transitions through alpine meadow regions. Boulder centres sample the exact rendered mountain triangle facets and inherit their surface normals.
 - Rejects placements inside road safety envelopes, peak rock-clearance zones and slopes above the configured limit; enforces minimum spacing and a hard 190-boulder per-map cap.
-- Uses one shared low-poly dodecahedron geometry and destination mountain rock material. Instances are partitioned into 500 m regional cells and registered with the existing vegetation visibility system (3.6 km entry range); shadows are disabled for the instances while terrain receiving remains enabled.
+- Uses one shared low-poly dodecahedron geometry, destination mountain rock palette and three deterministic per-instance tone variations. Instances are partitioned into 500 m regional cells and registered with the existing vegetation visibility system (3.6 km entry range); shadows are disabled for the instances while terrain receiving remains enabled.
 - Adds regression coverage for deterministic distribution, terrain alignment, road/peak clearance, slope limits, bounds and renderer integration. No collision or vehicle-physics changes. Target-PC close-range appearance, shadow parity and GPU/frame-time profiling remain outstanding.
 
 ## Build 392: downstream culvert gravel settling basins
