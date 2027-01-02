@@ -14,7 +14,7 @@ import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import {createV8EngineAudio} from './v8EngineAudio.js?v=vehicle-audio-profiles-1';
 import {createGamepadController} from './gamepadControls.js?v=gamepad-haptics-2';
 import {photoLensFov,photoRollRadians,photoHourToElapsed,photoElapsedToHour} from './photoModeControls.js?v=photo-mode-pro-camera-1';
-import {collectRearMirrorContacts} from './rearMirror.js?v=rear-mirror-contacts-1';
+import {collectRearMirrorContacts} from './rearMirror.js?v=rear-mirror-closing-awareness-2';
 import {createGameSfx} from './gameSfx.js?v=wind-loop-lifecycle-2';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -4909,16 +4909,16 @@ function drawRearMirror(){
   ctx.fillStyle='#3a3d3b';ctx.beginPath();ctx.moveTo(vanishX-22,horizonY);ctx.lineTo(vanishX+22,horizonY);ctx.lineTo(w*.92,h);ctx.lineTo(w*.08,h);ctx.closePath();ctx.fill();
   ctx.strokeStyle='rgba(244,234,216,.55)';ctx.lineWidth=2;ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(vanishX,horizonY+2);ctx.lineTo(w*.5,h);ctx.stroke();ctx.setLineDash([]);
   const trafficSamples=getWorldEnvironmentState('ambientTraffic')?.lastSamples??[];
-  const contacts=collectRearMirrorContacts({playerX:engine.x,playerZ:engine.z,yaw:state.yaw,rivals:rivalDrivers,traffic:trafficSamples,maxDistance:110});
+  const contacts=collectRearMirrorContacts({playerX:engine.x,playerZ:engine.z,playerVx:engine.vx,playerVz:engine.vz,yaw:state.yaw,rivals:rivalDrivers,traffic:trafficSamples,maxDistance:110});
   for(const contact of contacts){
     const depth=Math.max(2.2,Math.abs(contact.behind)),scale=THREE.MathUtils.clamp(38/depth,.22,1.25);
     const x=THREE.MathUtils.clamp(vanishX-contact.lateral*(48/depth)*1.8,22,w-22),y=horizonY+(h-horizonY)*THREE.MathUtils.clamp(12/depth,.08,.76);
     ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
     ctx.fillStyle='#1f2326';ctx.beginPath();ctx.moveTo(-22,8);ctx.lineTo(-17,-6);ctx.lineTo(-10,-13);ctx.lineTo(10,-13);ctx.lineTo(17,-6);ctx.lineTo(22,8);ctx.closePath();ctx.fill();
-    ctx.fillStyle='#a8bfc6';ctx.fillRect(-10,-10,20,6);ctx.fillStyle=contact.accent;ctx.fillRect(-19,1,6,3);ctx.fillRect(13,1,6,3);ctx.restore();
+    ctx.fillStyle='#a8bfc6';ctx.fillRect(-10,-10,20,6);ctx.fillStyle=contact.closing?'#ff654f':contact.accent;ctx.fillRect(-19,1,6,3);ctx.fillRect(13,1,6,3);ctx.restore();
   }
   const status=$('mirrorStatus'),closest=contacts[contacts.length-1];
-  if(status)status.textContent=closest?`${closest.label} BEHIND · ${Math.round(Math.abs(closest.behind)*10)/10} M`:'ROAD CLEAR';
+  if(status)status.textContent=closest?`${closest.label} BEHIND · ${Math.round(Math.abs(closest.behind)*10)/10} M${closest.closing?' · CLOSING':''}`:'ROAD CLEAR';
   ctx.strokeStyle='rgba(244,234,216,.75)';ctx.lineWidth=4;ctx.strokeRect(2,2,w-4,h-4);
 }
 function drawTrackMap(){

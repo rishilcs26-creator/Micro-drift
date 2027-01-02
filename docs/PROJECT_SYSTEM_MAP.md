@@ -1,3 +1,10 @@
+## Rear-view mirror closing-traffic awareness
+
+- Rear-mirror contact samples now calculate longitudinal closing speed from relative player/vehicle velocity in the player's yaw frame; malformed or missing velocity remains explicitly unknown.
+- Approaching contacts above the defined threshold receive a high-contrast marker and a `CLOSING` status suffix. Stationary, receding and unknown-speed contacts do not trigger the warning.
+- The existing 10 Hz canvas mirror remains a lightweight stylized rear-road view; this adds no second 3D camera, traffic simulation, collision work or per-frame allocation outside the existing contact pass.
+- Regression tests cover relative-speed sign, yaw rotation, thresholding and missing velocity. Real driving visibility and alert thresholds need a PC gameplay pass.
+
 ## Gamepad fault recovery and haptic cleanup
 
 - A transient Gamepad API polling exception now clears the remembered controller, returns a neutral input snapshot and resets the active rumble actuator instead of leaving stale connected/haptic state.
