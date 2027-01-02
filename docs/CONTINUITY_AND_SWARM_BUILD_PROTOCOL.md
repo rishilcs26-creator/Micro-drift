@@ -1141,3 +1141,15 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Recent delivered environment work: terrain-coloured mountain surface, modular outer-settlement pavements and curbs, street lamps, pedestrian benches/bins, and Build356 curbside drainage. Build355 adds settlement wayfinding signs but is not merged.
 - Product completion estimate is a qualitative planning estimate, not a measured metric. Major remaining work includes destination-specific world content and landmark completeness, full PC visual/lighting/weather polish, original-GLB wheel articulation validation, gameplay/UI integration, and target-PC performance and browser runtime validation.
 - Next cohesive environment milestone: enrich settlement building frontage and public-realm variety (storefronts, doors/windows, parking, fences and roadside barriers) using existing architecture and static batching; preserve road collision and player vehicle systems.
+
+
+## Session update — 2027-01-02 (Build 1269–1270 settlement wayfinding)
+
+- Canonical baseline before this batch: `2fd6da765c74bb57a3f1c0628b36cbc0c585758c` (Build 1269).
+- PR #1269, dedicated front-facing outer-settlement landmark sign artwork, was squash-merged as `2fd6da765c74bb57a3f1c0628b36cbc0c585758c`. Exact-commit GitHub Pages deployment run #53285211533 (run 1928) completed successfully.
+- PR #1270, deterministic readable commercial storefront signage, was validated and squash-merged as `36a63e7ad840c34d4ca6b6b9185a51468e325d7a`.
+- Build 1270 assigns stable shop labels from district identity and renders each label on one outward-facing CanvasTexture plane over the existing storefront fascia. Sign materials are cached by label; sign faces remain inside the existing detailed architecture LOD group. Building collision, distant silhouette proxies, awnings, glazing and vehicle simulation are unchanged.
+- Exact-head Validate game code run #53285490822 passed all syntax checks and the complete Node regression suite: **2,227 passed, 0 failed**.
+- Pages deployment for exact Build 1270 merge commit `36a63e7ad840c34d4ca6b6b9185a51468e325d7a` must be checked independently before sharing the refreshed preview.
+- Remaining visual gate: close-range browser/target-PC review of shop sign readability and front-face orientation across all eleven destinations; no target-PC GPU/performance claim is made.
+- Next cohesive priority: resume original-GLB wheel articulation and residual rotating-part diagnosis using per-car pivot/isolation diagnostics; preserve the fail-closed rig gate and verify all four supplied original assets. Then continue the PC visual stack and all-destination collision/off-road traversal validation.
