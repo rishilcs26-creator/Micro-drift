@@ -1,3 +1,9 @@
+## Gamepad fault recovery and haptic cleanup
+
+- A transient Gamepad API polling exception now clears the remembered controller, returns a neutral input snapshot and resets the active rumble actuator instead of leaving stale connected/haptic state.
+- Controller action callbacks and synchronous/asynchronous haptic failures are contained so optional controller integrations cannot interrupt the main driving input loop.
+- Regression coverage exercises polling failure, haptic reset, callback exceptions and synchronous actuator failures. Physical controller compatibility and haptic feel still require real-device validation.
+
 ## Analogue drift grip and traction-control recovery
 
 - Carries the existing right-side drift gesture's 0–1 analogue ratio into the physics engine instead of reducing it to a binary handbrake signal.

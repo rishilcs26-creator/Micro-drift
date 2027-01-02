@@ -7,19 +7,8 @@ test('reverse is gated at low speed and suppresses brake',()=>{const p=makePad({
 test('buttons emit one action per press edge',()=>{const p=makePad({buttons:{9:{pressed:true},3:{pressed:true},5:{pressed:true}}});let actions=[];const c=createGamepadController({getGamepads:()=>[p],onAction:a=>actions.push(a)});c.poll();c.poll();assert.deepEqual(actions,['pause','camera','shiftUp']);p.buttons[9].pressed=false;p.buttons[3].pressed=false;p.buttons[5].pressed=false;c.poll();p.buttons[9].pressed=true;p.buttons[3].pressed=true;p.buttons[5].pressed=true;c.poll();assert.deepEqual(actions,['pause','camera','shiftUp','pause','camera','shiftUp']);});
 test('disconnect returns neutral controls',()=>{let pads=[makePad()];const c=createGamepadController({getGamepads:()=>pads});assert.equal(c.poll().active,true);pads=[];const v=c.poll();assert.equal(v.active,false);assert.equal(v.throttle,0);assert.equal(v.steer,0);assert.equal(c.connected,false);});
 test('malformed axes and button values remain finite',()=>{const v=sampleGamepad({axes:[NaN,Infinity],buttons:[{pressed:false,value:NaN}]});for(const x of [v.steer,v.throttle,v.brake])assert.ok(Number.isFinite(x));});
-
-test('boost face button does not act as an accelerator',()=>{
- const p=makePad({buttons:{2:{pressed:true,value:1}}});
- const v=sampleGamepad(p,0);assert.equal(v.boost,true);assert.equal(v.throttle,0);
-});
-
-test('haptic feedback is bounded and rate-limited',()=>{
- let time=1000,calls=[];const pad=makePad();pad.vibrationActuator={playEffect:(type,options)=>{calls.push({type,options});return Promise.resolve();},reset:()=>{}};
- const c=createGamepadController({getGamepads:()=>[pad],now:()=>time});c.poll();
- c.updateHaptics(.016,{slipAngle:9,surface:'gravel',boost:true,airborne:true});
- c.updateHaptics(.016,{slipAngle:9,surface:'gravel',boost:true,airborne:true});
- assert.equal(calls.length,1);assert.equal(calls[0].type,'dual-rumble');
- assert.ok(calls[0].options.strongMagnitude<=.72);assert.ok(calls[0].options.weakMagnitude<=.396);
- time+=110;c.updateHaptics(.016,{slipAngle:9,boost:true});
- assert.equal(calls.length,2);
-});
+test('boost face button does not act as an accelerator',()=>{const p=makePad({buttons:{2:{pressed:true,value:1}}});const v=sampleGamepad(p,0);assert.equal(v.boost,true);assert.equal(v.throttle,0);});
+test('haptic feedback is bounded and rate-limited',()=>{let time=1000,calls=[];const pad=makePad();pad.vibrationActuator={playEffect:(type,options)=>{calls.push({type,options});return Promise.resolve();},reset:()=>{}};const c=createGamepadController({getGamepads:()=>[pad],now:()=>time});c.poll();c.updateHaptics(.016,{slipAngle:9,surface:'gravel',boost:true,airborne:true});c.updateHaptics(.016,{slipAngle:9,surface:'gravel',boost:true,airborne:true});assert.equal(calls.length,1);assert.equal(calls[0].type,'dual-rumble');assert.ok(calls[0].options.strongMagnitude<=.72);assert.ok(calls[0].options.weakMagnitude<=.396);time+=110;c.updateHaptics(.016,{slipAngle:9,boost:true});assert.equal(calls.length,2);});
+test('Gamepad API read failure clears connection and resets active rumble',()=>{let readable=true,resets=0;const pad=makePad();pad.vibrationActuator={playEffect:()=>Promise.resolve(),reset:()=>{resets++;}};const c=createGamepadController({getGamepads:()=>{if(!readable)throw new Error('temporarily unavailable');return [pad];}});assert.equal(c.poll().active,true);c.updateHaptics(.016,{slipAngle:1});readable=false;const value=c.poll();assert.equal(value.active,false);assert.equal(c.connected,false);assert.equal(resets,1);assert.equal(value.throttle,0);});
+test('controller action callback failures do not break input sampling',()=>{const p=makePad({buttons:{9:{pressed:true}}});const c=createGamepadController({getGamepads:()=>[p],onAction:()=>{throw new Error('consumer failed');}});assert.equal(c.poll().active,true);assert.equal(c.poll().active,true);});
+test('synchronous haptic failures are contained and reset the actuator',()=>{let resets=0;const pad=makePad();pad.vibrationActuator={playEffect:()=>{throw new Error('unsupported');},reset:()=>{resets++;}};const c=createGamepadController({getGamepads:()=>[pad]});c.poll();assert.doesNotThrow(()=>c.updateHaptics(.016,{slipAngle:1}));assert.equal(resets,1);});
