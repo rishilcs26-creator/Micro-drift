@@ -12,6 +12,8 @@ import { runRuntimeBootSequence } from './runtimeBootSequence.js?v=rebuild-runti
 import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import {createV8EngineAudio} from './v8EngineAudio.js?v=vehicle-audio-profiles-1';
+import {createGamepadController} from './gamepadControls.js?v=gamepad-haptics-2';
+import {collectRearMirrorContacts} from './rearMirror.js?v=rear-mirror-contacts-1';
 import {createGameSfx} from './gameSfx.js?v=user-sfx-pack-1';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -411,6 +413,7 @@ function persistOpenWorldMapAudits(){if(!getOpenWorldRuntimeState().auditMapId)r
 const OPEN_WORLD_COLLISION_QUERY={spatialGrid:null,dynamicSegments:[],dynamicCircles:[]};
 
 let raceCameraMode=CAMERA_IDS.includes(playerPreferences.camera)?playerPreferences.camera:'chase';
+const gamepadController=createGamepadController({onAction:action=>{if(action==='pause'&&state.started)togglePause({source:'gamepad'});else if(action==='camera')setRaceCameraMode(CAMERA_IDS[(CAMERA_IDS.indexOf(raceCameraMode)+1)%CAMERA_IDS.length]);else if((action==='shiftUp'||action==='shiftDown')&&state.started&&!photoMode&&!(activeGameMode==='race'&&raceCountdown>0))shiftGear(action==='shiftUp'?1:-1);}});
 let cameraTransition=null,lastRaceCameraPose=null;
 let photoMode=false,photoYaw=0,photoPitch=0,photoSpeed=28,photoDrag=null;
 const keys=new Set();
@@ -4393,7 +4396,7 @@ async function launchSelectedGame(){
 }
 function startGame(){
   v8EngineAudio.unlock();
-  gameSfx.unlock().then(ready=>{if(ready){gameSfx.play('start',{gain:.7});gameSfx.play('wind',{gain:.08,loop:true});}});
+  gameSfx.unlock().then(ready=>{if(ready)gameSfx.play('start',{gain:.7});});
   if(!renderer){$('error').textContent='3D ENGINE IS NOT READY — '+($('error').textContent||'Please reload the page.');$('error').classList.remove('hidden');return;}
   // Enter the race synchronously on the tap. Sensor permission is optional
   // and must never hold the player on the START ENGINE screen.
@@ -4735,7 +4738,9 @@ function bind(){
     const liveStick=state.driveStickInput;
     const stick=liveStick?.active&&(liveStick.throttle>.01||liveStick.reverse||Math.abs(liveStick.steer)>.01)?liveStick:leftJoystick;
     const controls=composeGestureControls({keys,leftJoystick:stick,rightDriftGesture,handbrakeHeld:touchHeld.handbrake,launchControl:state.launchControl,manualGear:state.manualGear,autoSequential:state.autoSequential,boostHeld:touchHeld.boostRequested});
-    state.throttle=controls.throttle;state.brake=Math.max(controls.brake,touchHeld.brake?1:0);state.reverse=controls.reverse;state.neutral=controls.neutral;state.steer=controls.steer;state.handbrake=controls.handbrake;state.boostRequested=controls.boostRequested;state.clutchKick=controls.clutchKick;
+    const pad=gamepadController.poll(state.speed);
+    const merged=pad.active?{...controls,throttle:Math.max(controls.throttle,pad.throttle),brake:Math.max(controls.brake,pad.brake),steer:Math.abs(pad.steer)>Math.abs(controls.steer)?pad.steer:controls.steer,handbrake:controls.handbrake||pad.handbrake,boostRequested:controls.boostRequested||pad.boost,reverse:controls.reverse||pad.reverse}:controls;
+    state.throttle=merged.throttle;state.brake=Math.max(merged.brake,touchHeld.brake?1:0);state.reverse=merged.reverse;state.neutral=merged.neutral;state.steer=merged.steer;state.handbrake=merged.handbrake;state.boostRequested=merged.boostRequested;state.clutchKick=controls.clutchKick;
   };
   frameSyncInputs=syncInputs;frameClearHeldControls=clearHeldControls;frameClearBoostRequest=()=>{touchHeld.boostRequested=false;$('boostBtn')?.classList.remove('engaged');};
   const releaseGesture=e=>{
@@ -4883,28 +4888,29 @@ function bind(){
   const resizeGameViewport=()=>{const viewport=getGameViewportSize();camera.aspect=viewport.width/viewport.height;camera.updateProjectionMatrix();getWorldEnvironmentState('pcCascadedShadowState')?.resize();renderer.setPixelRatio(pcGraphicsDevice?Math.min(devicePixelRatio||1,pcGraphicsProfile.maxPixelRatio):mobilePerformanceState.basePixelRatio*mobilePerformanceState.scale);renderer.setSize(viewport.width,viewport.height);getWorldEnvironmentState('pcComposerState')?.resize(viewport.width,viewport.height);};addEventListener('resize',resizeGameViewport);if(window.visualViewport){visualViewport.addEventListener('resize',resizeGameViewport);visualViewport.addEventListener('scroll',resizeGameViewport);}if(typeof ResizeObserver!=='undefined'){const viewportObserver=new ResizeObserver(resizeGameViewport);viewportObserver.observe($('game'));}
 }
 function drawRearMirror(){
-  const canvas=$('rearMirror');if(!canvas||!car||!rivalDrivers.length)return;
+  const canvas=$('rearMirror');if(!canvas||!car)return;
   const ctx=canvas.getContext('2d');if(!ctx)return;
   const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
-  const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#b8b7ae');sky.addColorStop(.55,'#777b76');sky.addColorStop(1,'#343633');
-  ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
-  ctx.fillStyle='#d4c6a8';ctx.fillRect(0,h*.68,w,h*.32);
-  ctx.strokeStyle='#f4ead8aa';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(w*.5,h*.69);ctx.lineTo(w*.5,h);ctx.stroke();
-  const rival=rivalDrivers[0],dx=rival.engine.x-engine.x,dz=rival.engine.z-engine.z;
-  const forwardX=Math.sin(state.yaw),forwardZ=Math.cos(state.yaw);
-  const rightX=Math.cos(state.yaw),rightZ=-Math.sin(state.yaw);
-  const behind=dx*forwardX+dz*forwardZ;
-  const lateral=dx*rightX+dz*rightZ;
-  const status=$('mirrorStatus');
-  if(behind<-.5){
-    const depth=Math.max(2,Math.abs(behind)),scale=THREE.MathUtils.clamp(42/depth,.32,1.3);
-    const x=THREE.MathUtils.clamp(w*.5+lateral*7,24,w-24),y=h*.62;
+  const steerShift=THREE.MathUtils.clamp(-(state.steer||0)*22,-22,22),horizonY=h*.54;
+  const sky=ctx.createLinearGradient(0,0,0,horizonY);sky.addColorStop(0,'#8ea3b5');sky.addColorStop(1,'#cfd5cc');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w,horizonY);
+  const road=ctx.createLinearGradient(0,horizonY,0,h);road.addColorStop(0,'#464946');road.addColorStop(1,'#242625');
+  ctx.fillStyle=road;ctx.fillRect(0,horizonY,w,h-horizonY);
+  const vanishX=w*.5+steerShift;
+  ctx.fillStyle='#3a3d3b';ctx.beginPath();ctx.moveTo(vanishX-22,horizonY);ctx.lineTo(vanishX+22,horizonY);ctx.lineTo(w*.92,h);ctx.lineTo(w*.08,h);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(244,234,216,.55)';ctx.lineWidth=2;ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(vanishX,horizonY+2);ctx.lineTo(w*.5,h);ctx.stroke();ctx.setLineDash([]);
+  const trafficSamples=getWorldEnvironmentState('ambientTraffic')?.lastSamples??[];
+  const contacts=collectRearMirrorContacts({playerX:engine.x,playerZ:engine.z,yaw:state.yaw,rivals:rivalDrivers,traffic:trafficSamples,maxDistance:110});
+  for(const contact of contacts){
+    const depth=Math.max(2.2,Math.abs(contact.behind)),scale=THREE.MathUtils.clamp(38/depth,.22,1.25);
+    const x=THREE.MathUtils.clamp(vanishX-contact.lateral*(48/depth)*1.8,22,w-22),y=horizonY+(h-horizonY)*THREE.MathUtils.clamp(12/depth,.08,.76);
     ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
-    ctx.fillStyle='#25282a';ctx.beginPath();ctx.moveTo(-23,8);ctx.lineTo(-18,-7);ctx.lineTo(-10,-14);ctx.lineTo(10,-14);ctx.lineTo(18,-7);ctx.lineTo(23,8);ctx.closePath();ctx.fill();
-    ctx.fillStyle='#a9c0c5';ctx.fillRect(-11,-11,22,7);ctx.fillStyle='#d65b38';ctx.fillRect(-20,5,6,3);ctx.fillRect(14,5,6,3);ctx.restore();
-    if(status)status.textContent='RIVAL BEHIND · '+Math.round(Math.abs(behind)*10)/10+' M';
-  }else if(status)status.textContent='ROAD CLEAR';
-  ctx.strokeStyle='#f4ead8';ctx.lineWidth=5;ctx.strokeRect(2,2,w-4,h-4);
+    ctx.fillStyle='#1f2326';ctx.beginPath();ctx.moveTo(-22,8);ctx.lineTo(-17,-6);ctx.lineTo(-10,-13);ctx.lineTo(10,-13);ctx.lineTo(17,-6);ctx.lineTo(22,8);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#a8bfc6';ctx.fillRect(-10,-10,20,6);ctx.fillStyle=contact.accent;ctx.fillRect(-19,1,6,3);ctx.fillRect(13,1,6,3);ctx.restore();
+  }
+  const status=$('mirrorStatus'),closest=contacts[contacts.length-1];
+  if(status)status.textContent=closest?`${closest.label} BEHIND · ${Math.round(Math.abs(closest.behind)*10)/10} M`:'ROAD CLEAR';
+  ctx.strokeStyle='rgba(244,234,216,.75)';ctx.lineWidth=4;ctx.strokeRect(2,2,w-4,h-4);
 }
 function drawTrackMap(){
   const canvas=$('trackMap');if(!canvas||!scene)return;
@@ -5030,7 +5036,7 @@ function updateOpenWorldWeather(dt){
   const ambientTraffic=getWorldEnvironmentState('ambientTraffic');
   if(ambientTraffic){
     const player=car?{x:car.position.x,z:car.position.z,yaw:state.yaw,speed:Math.abs(state.speed)}:null;
-    const samples=sampleOpenWorldTraffic(ambientTraffic.plan,getWorldEnvironmentTime(),player),pose=new THREE.Object3D();
+    const samples=sampleOpenWorldTraffic(ambientTraffic.plan,getWorldEnvironmentTime(),player),pose=new THREE.Object3D();ambientTraffic.lastSamples=samples;
     getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS=createOpenWorldTrafficColliders(samples);
     getActiveWorldResource('collision')?.setDynamic(getOpenWorldCollisionRegistries().OPEN_WORLD_TRAFFIC_COLLIDERS);
     const light=getWorldEnvironmentState('dayNightLighting')?sampleOpenWorldLighting(getWorldEnvironmentState('dayNightLighting').profile,getWorldEnvironmentTime()):{nightBlend:0};
@@ -5307,7 +5313,7 @@ function runFrameBody(dt){
       if(state.throttle>.04){state.neutral=false;if(!state.reverse&&!state.autoSequential&&state.manualGear<=0){state.manualGear=1;state.autoSequential=true;}}
     }
     simBot.beforeStep(dt);
-    const raceInputLocked=activeGameMode==='race'&&(raceCountdown>0||raceGoTimer>0);
+    const raceInputLocked=activeGameMode==='race'&&raceCountdown>0; // release driving input on the exact GO transition
     const sim=engine.step(dt,{
       ramps:activeGameMode==='openWorld'?stuntRamps:(stuntRamp?[stuntRamp]:[]),
       throttle:raceInputLocked?0:(state.brake?0:state.throttle),
@@ -5415,6 +5421,8 @@ function runFrameBody(dt){
     }
     lastSpeedBlurIntensity=blurIntensity;
   }
+  if(state.started&&!photoMode)gamepadController.updateHaptics(dt,{slipAngle:engine?.slipAngle??0,surface:engine?.surface??'asphalt',boost:state.boostActive,airborne:latestSim?.airborne??false});else gamepadController.stopRumble();
+  gameSfx.setWindLevel?.(THREE.MathUtils.clamp(Math.abs(state.speed)/52,0,1),state.started&&!photoMode);
   v8EngineAudio.update({active:state.started&&!photoMode,rpm:engine?.rpm??900,throttle:state.started?state.throttle:0,speed:state.speed,gear:engine?.gear??1,boost:state.boostActive,slipAngle:latestSim?.slipAngle??engine?.slipAngle??0,wheelSlipRatio:engine?.wheelSlipRatio??0,surface:engine?.surface??'asphalt',vehicleId:selectedVehicleId});
   if(state.started){
     const gear=Math.round(engine?.gear??state.gear??1);

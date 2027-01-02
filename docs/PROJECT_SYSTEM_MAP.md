@@ -1,3 +1,29 @@
+## Rear-view mirror traffic awareness
+
+- Replaces the single-rival-only mirror with a perspective road scene whose vanishing point shifts subtly with steering.
+- Projects every rival and the latest sampled ambient-traffic vehicle behind the player into mirror space, with depth-scaled silhouettes and distinct rival/traffic accents.
+- Adds a pure contact collector with bounds checks, yaw-relative lateral projection, range culling and deterministic ordering. Adds tests for multiple contacts, forward/out-of-range culling, yaw transforms and malformed samples.
+- Ambient traffic samples are retained on the existing traffic world resource for mirror rendering; this does not add new traffic simulation or collision work.
+
+## Gamepad input and haptics integration
+
+- Adds browser Gamepad API polling with left-stick steering, analogue right/left trigger throttle and brake, low-speed reverse, handbrake and boost.
+- Merges controller input into the existing keyboard/touch/joystick composition path. Pedal demands combine by maximum; the stronger steering demand wins; discrete controls are additive.
+- Start/pause and camera buttons use press-edge detection; shoulder buttons call the existing gear-shift path and are blocked during race countdown and photo mode.
+- Dual-rumble feedback is rate-limited and bounded, driven by drift slip, rough surface, boost and airborne state. Unsupported actuators fail safely; disconnect returns neutral input.
+- Adds deterministic tests for analogue values, reverse gating, press edges, disconnect, malformed input and haptic limits. Physical controller mapping and haptic feel require real-device testing.
+
+## Speed-reactive wind audio loop
+
+- Replaces the per-launch looping wind source with one owned loop managed by `gameSfx.setWindLevel`. Gain follows squared normalized vehicle speed and fades when stopped, paused or in photo mode.
+- Creates the loop lazily after the SFX archive loads and speed exceeds a small threshold. Repeated updates reuse the same source; disable and disposal paths fade/stop and disconnect it.
+- Removes per-start loop creation to prevent stacked ambience after restarts. Browser audio device and mix-level validation remain outstanding.
+
+## Race launch input timing
+
+- Removes the extra post-GO lock from the race physics input gate. Player driving input becomes eligible on the exact transition where the countdown reaches GO, while the visual GO indicator continues its short fade.
+- Countdown input remains locked until GO; race countdown duration and vehicle launch model are unchanged.
+
 ## Post-map vehicle audio integration: distinct car voice profiles
 
 - Adds explicit audio signatures for the four selectable vehicle identities: outlaw, timeAttack, kei and jdm. Each profile selects its own firing-order harmonic cadence and turbo frequency range; unknown IDs safely fall back to the established outlaw profile.
