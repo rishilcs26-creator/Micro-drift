@@ -1,3 +1,9 @@
+## Race launch input timing
+
+- Removes the extra post-GO lock from the race physics input gate. Player throttle, brake, steering and gear input become eligible on the exact transition where the countdown reaches GO, while the visual GO indicator may continue its short fade.
+- Countdown input remains locked until GO; this is a timing correction only and does not alter the race countdown duration or vehicle launch model.
+- Existing gamepad shoulder-shift action is independently gated while the countdown is active.
+
 ## Speed-reactive wind audio loop
 
 - Replaces the per-launch one-shot looping wind source with one owned loop managed by `gameSfx.setWindLevel`. Its gain follows squared normalized vehicle speed and fades to zero while stopped, paused or in photo mode.
