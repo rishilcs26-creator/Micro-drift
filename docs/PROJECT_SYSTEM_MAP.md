@@ -1,3 +1,10 @@
+## Analogue drift grip and traction-control recovery
+
+- Carries the existing right-side drift gesture's 0–1 analogue ratio into the physics engine instead of reducing it to a binary handbrake signal.
+- The ratio selects a continuous lateral-grip target between normal tyre grip and the configured drift grip. Keyboard/gamepad handbrake without an analogue ratio preserves the established fixed drift-grip behaviour.
+- Traction-control cut is now blended back in as drift grip recovers after the handbrake is released, rather than returning as an abrupt binary target.
+- Adds snapshot visibility and regression coverage for ratio clamping, retained analogue input and finite traction-control recovery. The actual feel still needs a PC handling pass with a controller and keyboard.
+
 ## Rear-view mirror traffic awareness
 
 - Replaces the single-rival-only mirror with a perspective road scene whose vanishing point shifts subtly with steering.
