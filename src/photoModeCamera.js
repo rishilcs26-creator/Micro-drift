@@ -1,5 +1,5 @@
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-export function photoFocalLengthToFov(focalLength,sensorWidth=24){
+export function photoFocalLengthToFov(focalLength,sensorWidth=36){
  const focal=clamp(Number.isFinite(Number(focalLength))?Number(focalLength):35,12,200);
  const sensor=clamp(Number.isFinite(Number(sensorWidth))?Number(sensorWidth):24,12,48);
  return 2*Math.atan(sensor/(2*focal))*180/Math.PI;
