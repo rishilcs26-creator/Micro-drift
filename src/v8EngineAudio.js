@@ -1,17 +1,24 @@
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const finite=(value,fallback)=>Number.isFinite(value)?value:fallback;
 
-export function sampleV8AudioParameters({rpm=900,throttle=0,speed=0,boost=false,slipAngle=0,wheelSlipRatio=0,surface='asphalt',active=true}={}){
+export const VEHICLE_AUDIO_PROFILES=Object.freeze({
+ outlaw:Object.freeze({label:'Twin-Turbo V8',firingDiv:15,secondDiv:30,upperDiv:7.5,exhaustBaseHz:260,exhaustLoadHz:1550,drive:2.6,turboHz:2100,turboSpanHz:2600,turboLevel:.014}),
+ timeAttack:Object.freeze({label:'Time-Attack I4 Turbo',firingDiv:30,secondDiv:15,upperDiv:10,exhaustBaseHz:340,exhaustLoadHz:1950,drive:2.2,turboHz:2600,turboSpanHz:3600,turboLevel:.032}),
+ kei:Object.freeze({label:'Kei High-Rev Triple Turbo',firingDiv:40,secondDiv:20,upperDiv:13.33,exhaustBaseHz:420,exhaustLoadHz:2250,drive:2,turboHz:3100,turboSpanHz:4100,turboLevel:.026}),
+ jdm:Object.freeze({label:'90s JDM Inline-6 Twin-Turbo',firingDiv:20,secondDiv:10,upperDiv:6.67,exhaustBaseHz:300,exhaustLoadHz:1850,drive:2.4,turboHz:2400,turboSpanHz:3400,turboLevel:.028})
+});
+export function sampleV8AudioParameters({rpm=900,throttle=0,speed=0,boost=false,slipAngle=0,wheelSlipRatio=0,surface='asphalt',active=true,vehicleId='outlaw'}={}){
+ const profile=VEHICLE_AUDIO_PROFILES[vehicleId]??VEHICLE_AUDIO_PROFILES.outlaw;
  const engineRpm=clamp(finite(rpm,900),900,7200);
  const pedal=clamp(finite(throttle,0),0,1);
  const velocity=clamp(Math.abs(finite(speed,0))/55,0,1);
  const load=active?clamp(pedal*(.68+.32*velocity)+(boost ? .12 : 0),0,1):0;
  const squeal=active?clamp((Math.abs(finite(slipAngle,0))-.2)*.12+Math.max(0,finite(wheelSlipRatio,0))*.025,0,.085):0;
  return Object.freeze({
-  rpm:engineRpm,crankHz:engineRpm/60,firingHz:engineRpm/15,secondOrderHz:engineRpm/30,upperOrderHz:engineRpm/7.5,
+  rpm:engineRpm,crankHz:engineRpm/60,firingHz:engineRpm/profile.firingDiv,secondOrderHz:engineRpm/profile.secondDiv,upperOrderHz:engineRpm/profile.upperDiv,
   engineLevel:active ? .018+.105*load : 0,intakeLevel:active ? .001+.025*pedal : 0,tireSquealLevel:squeal,
   roadNoiseLevel:active?velocity*(.004+({asphalt:.009,wetAsphalt:.014,concrete:.012,grass:.020,dirt:.024,gravel:.032,rock:.026,sand:.018,mud:.016,snow:.012,ice:.008}[surface]??.012))*(1+Math.min(.8,Math.max(0,finite(wheelSlipRatio,0))*.35)):0,
-  roadNoiseCutoff:({asphalt:1050,wetAsphalt:780,concrete:1350,grass:620,dirt:720,gravel:1750,rock:1450,sand:560,mud:480,snow:390,ice:920}[surface]??1050),load,throttle:pedal
+  roadNoiseCutoff:({asphalt:1050,wetAsphalt:780,concrete:1350,grass:620,dirt:720,gravel:1750,rock:1450,sand:560,mud:480,snow:390,ice:920}[surface]??1050),exhaustCutoffHz:profile.exhaustBaseHz+((engineRpm-900)/6300)*profile.exhaustLoadHz*(.45+.55*load),turboHz:profile.turboHz+((engineRpm-900)/6300)*profile.turboSpanHz,turboLevel:active?profile.turboLevel*Math.max(0,Math.min(1,((engineRpm-900)/6300-.18)*1.3))*(.35+.65*load):0,profile,load,throttle:pedal
  });
 }
 
