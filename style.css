@@ -697,3 +697,13 @@ body.cinematic-camera-active::after{bottom:0}
 
 /* Route Photo Mode drag gestures through the document even over non-interactive HUD layers. */
 .hud.photo-mode{touch-action:none}
+
+/* Photo Mode camera tools: lens, roll, time-of-day and shutter. */
+.photo-tool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;margin:8px 0}
+.photo-tool-grid label{display:grid;gap:5px;color:#aebfc2;font:800 8px var(--mono);letter-spacing:.08em}
+.photo-tool-grid output{color:#f0d0a0;font-size:10px}
+.photo-tool-grid select,.photo-tool-grid input{width:100%;min-width:0;accent-color:#d6a46b}
+.photo-tool-grid select{padding:7px 5px;border:1px solid #ffffff35;border-radius:3px;background:#101a20;color:#f4eadb;font:9px var(--mono)}
+.photo-tool-grid button{min-height:32px;padding:7px 8px;border:1px solid #ffffff35;border-radius:3px;background:#ffffff12;color:#f4eadb;font:800 9px var(--mono);letter-spacing:.06em}
+.photo-tool-grid .photo-shutter{grid-column:span 2;background:#d6a46b;border-color:#f0d0a0;color:#172027}
+@media(max-width:640px){.photo-tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.photo-tool-grid label{font-size:7px}.photo-tool-grid .photo-shutter{grid-column:span 1}}
