@@ -47,7 +47,7 @@ import {PCHeatHazeEffect,updatePCHeatHazeEffect} from './pcHeatHazeEffect.js?v=p
 import {CSM} from 'three/addons/csm/CSM.js';
 import {createPCCascadedShadowState} from './pcCascadedShadows.js?v=pc-cascaded-shadows-1';
 import {createPCTyreContactShadows} from './pcTyreContactShadows.js?v=pc-tyre-contact-grounding-1';
-import {samplePCAtmosphereGrade} from './pcAtmosphereGrade.js?v=pc-atmosphere-grade-3';
+import {samplePCAtmosphereGrade} from './pcAtmosphereGrade.js?v=pc-atmosphere-grade-4';
 import {sampleMobileAtmosphereGrade} from './mobileAtmosphere.js?v=mobile-atmosphere-grade-1';
 import {samplePCCinematicLighting} from './pcCinematicLighting.js?v=pc-cinematic-lighting-grade-2';
 import {applyPCAtmosphereFogRange} from './pcAtmosphereFog.js?v=pc-atmospheric-depth-1';
