@@ -24,7 +24,7 @@ test('photo mode touch controls have a usable touch target', () => {
 
 import {photoLensFov,photoRollRadians,photoHourToElapsed,photoElapsedToHour} from '../src/photoModeControls.js';
 test('photo lens presets produce progressively narrower perspective fields of view',()=>{
- const f=[24,35,50,85].map(photoLensFov);
+ const f=[24,35,50,85].map(value=>photoLensFov(value));
  assert.ok(f[0]>f[1]&&f[1]>f[2]&&f[2]>f[3]);
  assert.ok(Math.abs(f[0]-53.1301)<.01);
  assert.ok(Math.abs(f[3]-16.0695)<.01);
