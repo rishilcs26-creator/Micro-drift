@@ -2838,13 +2838,36 @@ function buildWorld() {
     // Distinct civic landmarks make the eight remote settlement pockets individually recognisable.
     // Components are bounded static boxes, aligned to the settlement's feeder-road approach and sampled against live terrain.
     const outerSettlementLandmarkPlan=createOpenWorldOuterSettlementLandmarkPlan(openWorldLayout.outerSettlements||[]);
-    const outerSettlementLandmarkMaterials=new Map();
+    const outerSettlementLandmarkMaterials=new Map(),outerSettlementSignMaterials=new Map();
     for(const landmarkPart of outerSettlementLandmarkPlan.components){
       const ground=sampleOpenWorldGroundHeight(landmarkPart.x,landmarkPart.z);
       const baseY=Number.isFinite(ground)?ground:0;
-      const key=landmarkPart.color;
-      let material=outerSettlementLandmarkMaterials.get(key);
-      if(!material){material=mat(key,landmarkPart.role==='metal'?.48:.78,landmarkPart.role==='metal'?.62:.08);outerSettlementLandmarkMaterials.set(key,material);}
+      let material;
+      if(landmarkPart.role==='sign'){
+        const key='sign:'+landmarkPart.landmarkName;
+        material=outerSettlementSignMaterials.get(key);
+        if(!material){
+          const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=256;
+          const signContext=signCanvas.getContext('2d');
+          signContext.fillStyle='#172329';signContext.fillRect(0,0,512,256);
+          signContext.fillStyle='#d4ad62';signContext.fillRect(12,12,488,232);
+          signContext.fillStyle='#26343a';signContext.fillRect(20,20,472,216);
+          signContext.strokeStyle='#e5c47d';signContext.lineWidth=5;signContext.strokeRect(29,29,454,198);
+          signContext.textAlign='center';signContext.textBaseline='middle';
+          signContext.fillStyle='#f3e6c9';signContext.font='bold 39px Arial';
+          signContext.fillText(landmarkPart.landmarkName,256,111,430);
+          signContext.fillStyle='#d6b46f';signContext.font='bold 19px Arial';
+          signContext.fillText('OUTER DISTRICT  /  DRIVE SAFE',256,166,430);
+          const signTexture=new THREE.CanvasTexture(signCanvas);signTexture.colorSpace=THREE.SRGBColorSpace;
+          signTexture.anisotropy=Math.min(renderer?.capabilities?.getMaxAnisotropy?.()||4,8);
+          material=new THREE.MeshStandardMaterial({map:signTexture,roughness:.72,metalness:.16});
+          outerSettlementSignMaterials.set(key,material);
+        }
+      }else{
+        const key=landmarkPart.color;
+        material=outerSettlementLandmarkMaterials.get(key);
+        if(!material){material=mat(key,landmarkPart.role==='metal'?.48:.78,landmarkPart.role==='metal'?.62:.08);outerSettlementLandmarkMaterials.set(key,material);}
+      }
       addBox(scene,landmarkPart.width,landmarkPart.height,landmarkPart.length,material,
         landmarkPart.x,baseY+landmarkPart.yOffset,landmarkPart.z,0,landmarkPart.yaw,0);
     }
