@@ -1,3 +1,10 @@
+## Post-map controls integration: joystick response foundation
+
+- Ports the diagonal-only joystick sensitivity recovery from the supplied post-map patch series without replacing the current input architecture. Cardinal-axis response remains unchanged; diagonal response scales continuously from 1.0× on an axis to at most 1.22× at 45 degrees, then clamps each shaped axis to [-1, 1].
+- Exposes the shaped horizontal value as an explicit `steer` field while preserving the existing throttle, brake, reverse, drift and drive payloads.
+- Adds focused Node regression tests for cardinal compatibility, diagonal gain and symmetry, finite handling of malformed inputs, and reverse/brake thresholds.
+- This is a source-level input improvement only. Physical controller/touch feel still requires hands-on validation; no performance or gameplay deployment claim is made.
+
 ## Build 392: downstream culvert gravel settling basins
 
 - Adds a shallow, flattened gravel basin at the downstream end of each terrain-following culvert scour ribbon. Basins inherit the channel heading and sample the authoritative terrain elevation at their centres.
