@@ -3548,3 +3548,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Separated the readable sign artwork from its solid backing board. Each landmark now uses a dedicated, correctly oriented front-facing plane rather than mapping the canvas texture onto every face of a rectangular box.
 - Sign artwork remains cached per unique landmark name; backing boards continue through the existing static box batching path. The eight face meshes are static, cast no shadows, and add no collision or per-frame simulation.
 - Regression coverage checks the dedicated plane geometry, face identity and yaw-relative placement. In-browser close-range readability and target-PC GPU/frame-time profiling remain outstanding.
+
+
+## Build 1280 — mobile vehicle LOD failure recovery
+
+- Hardened the mobile vehicle loader so a mobile GLB that downloads and parses but fails the runtime geometry/dimension quality gate is discarded safely and retried using the pinned full-resolution original GLB.
+- The retry restores any partially modified wheel geometry before disposing the rejected LOD, then records the LOD failure and fallback outcome in runtime status and fallback diagnostics.
+- A failed mobile LOD can no longer directly leave the player on the procedural default when the original supplied vehicle remains loadable. If both assets fail, the combined failure is retained for diagnosis.
+- Added regression assertions for the quality-gate fallback path, wheel-state restoration and loader module cache invalidation. HTTP asset delivery and on-device visual verification remain separate checks.

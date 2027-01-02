@@ -15,7 +15,7 @@ test('runtime snapshot exposes full original-GLB failure diagnostics for browser
 
 test('browser loader runs the live pivot gate and restores the full GLB on a failed wheel rig',()=>{
  const source=readFileSync(new URL('../src/referenceVehicleModels.js',import.meta.url),'utf8');
- assert.match(source,/validateReferenceVehicleWheelRig\(model,chassis/);assert.match(source,/runtime-wheel-pivot-validation-failed/);assert.match(source,/restoreWheelRecoveryState\(model,chassis,recoveryState\)/);
+ assert.match(source,/validateReferenceVehicleWheelRig\(model,chassis/);assert.match(source,/runtime-wheel-pivot-validation-failed/);assert.match(source,/restoreWheelRecoveryState\(model,chassis,wheelRecoveryState\)/);
 });
 
 import test from 'node:test';
@@ -350,4 +350,25 @@ test('vehicle loader inspects and clones the normalized GLTF scene rather than t
  assert.match(source,/const parsed=await loader\.parseAsync\(bytes,new URL\('\.',src\)\.href\);\s*return getTraversableGLTFScene\(parsed,src\);/);
  assert.match(source,/const diagnostics=inspectVehicleAsset\(source/);
  assert.match(source,/model=source\.clone\(true\)/);
+});
+
+
+test('mobile LOD runtime-quality failures retry the pinned original GLB before procedural fallback',()=>{
+ const source=readFileSync(new URL('../src/referenceVehicleModels.js',import.meta.url),'utf8');
+ assert.match(source,/mobileOptimized&&mobileLodActive&&modelSrc!==resolveReferenceVehicleAssetUrl\(vehicleId,false\)/);
+ assert.match(source,/Mobile LOD failed:/);
+ assert.match(source,/mobileLodFallback:true/);
+ assert.match(source,/const runtimeQuality=validateReferenceVehicleRuntime\(diagnostics,fit\.dimensions,modelSrc\)/);
+ assert.match(source,/if\(!runtimeQuality\.valid\)throw new Error\('Imported vehicle failed runtime quality gate:/);
+});
+
+test('mobile LOD retry restores partially recovered wheel geometry before disposing the rejected model',()=>{
+ const source=readFileSync(new URL('../src/referenceVehicleModels.js',import.meta.url),'utf8');
+ assert.match(source,/if\(model&&wheelRecoveryState\)restoreWheelRecoveryState\(model,chassis,wheelRecoveryState\)/);
+ assert.match(source,/wheelRecoveryState=captureWheelRecoveryState\(model,chassis\)/);
+});
+
+test('vehicle loader cache URL is invalidated for mobile LOD-to-original fallback',()=>{
+ const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(source,/referenceVehicleModels\.js\?v=[^'"]*build-1280-mobile-lod-original-fallback-1/);
 });
