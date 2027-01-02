@@ -706,3 +706,13 @@ body.cinematic-camera-active::after{bottom:0}
 .photo-slider-row{display:grid;grid-template-columns:72px 1fr 42px;gap:8px;align-items:center;color:#cbd2d0;font:9px var(--mono)}
 .photo-slider-row input{width:100%;accent-color:#d6a46b}
 .photo-shutter{justify-self:end;background:#d6a46b;color:#172027;border-color:#f4d5a5}
+
+/* Keep Photo Mode discoverable in the initial open-world HUD, and avoid crowding the short landscape top bar. */
+#hud.open-world-mode .photo-mode-toggle{display:block!important}
+#hud:not(.open-world-mode) .photo-mode-toggle{display:none!important}
+#hud.photo-mode .photo-mode-toggle{top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}
+#hud.photo-mode .race-camera-pill{display:none!important}
+@media (orientation:landscape) and (max-height:500px){
+ .topbar .location{display:none!important}
+ .topbar #menuBtn,.topbar #recoverBtn{margin-right:10px}
+}
