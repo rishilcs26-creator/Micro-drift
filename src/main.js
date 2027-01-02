@@ -5326,6 +5326,7 @@ function runFrameBody(dt){
       clutchKick:raceInputLocked?false:state.clutchKick,
       steer:raceInputLocked?0:state.steer*steeringSensitivity,
       handbrake:raceInputLocked?false:state.handbrake,
+      driftRatio:raceInputLocked?0:(state.driftRatio??0),
       boost:raceInputLocked?false:state.boostRequested,
       surface:surfaceAt(engine.x,engine.z),
       surfaceAt:(x,z)=>surfaceAt(x,z),
