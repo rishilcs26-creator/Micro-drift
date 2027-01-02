@@ -3436,3 +3436,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The full log centreline is checked against the shared road safety envelope. Placements are bounded to 32 per map and remain static scenery with no collision or vehicle-physics changes.
 - Integrated low-poly cylinder instances into 500 m regional visibility batches, retaining a small number of draw calls and the existing distance-based scenery scheduler.
 - Added regression coverage for deterministic placement, terrain sampling, slope/height limits, road clearance, input validation and renderer integration. Close-range visual inspection and target-PC GPU/frame-time profiling remain outstanding.
+
+
+## Photo Mode pro camera controls
+
+- Extends the existing open-world free camera with 24/35/50/85 mm focal-length presets, a clamped ±15° horizon roll control, and a sun-time slider that temporarily maps the existing destination-specific 12-minute day/night cycle to the requested hour.
+- The photo time override is active only while Photo Mode is enabled; exiting restores the live world clock. Existing map-specific phase offsets are retained.
+- Adds PNG shutter capture from the current WebGL canvas after a fresh render, plus responsive touch controls and live readouts. Captures are local browser downloads; no upload is performed.
+- Pure helper tests cover focal-length/FOV mapping, roll limits, day/night cycle round trips and input clamping. Browser screenshot output and visual grading still require desktop/mobile browser validation.
