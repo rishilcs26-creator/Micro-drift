@@ -8,7 +8,7 @@ export function sampleGamepad(pad,speed=0){
  const shape=v=>Math.abs(v)<=dead?0:Math.sign(v)*Math.pow((Math.abs(v)-dead)/(1-dead),1.15);
  const trigger=i=>clamp(finite(button(buttons,i).value,button(buttons,i).pressed?1:0),0,1);
  const reverse=Boolean(button(buttons,1).pressed)&&Math.abs(finite(speed))<2.2;
- return {active:true,throttle:Math.max(trigger(7),trigger(2)),brake:reverse?0:trigger(6),steer:shape(axis(axes,0)),reverse,handbrake:Boolean(button(buttons,0).pressed),boost:Boolean(button(buttons,2).pressed)};
+ return {active:true,throttle:trigger(7),brake:reverse?0:trigger(6),steer:shape(axis(axes,0)),reverse,handbrake:Boolean(button(buttons,0).pressed),boost:Boolean(button(buttons,2).pressed)};
 }
 export function createGamepadController({getGamepads=()=>globalThis.navigator?.getGamepads?.()??[],onAction=()=>{},now=()=>Date.now()}={}){
  let padIndex=null,previousButtons=[],lastHapticAt=0,rumbleActuator=null;
