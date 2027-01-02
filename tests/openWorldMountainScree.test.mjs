@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createMountainScreePlan} from '../src/openWorldMountainScree.js';
 import {distanceToRoadEnvelope} from '../src/openWorldRoadSafety.js';
 const angularSegments=48,radialSegments=8,innerRadius=1000,outerRadius=2600;
@@ -10,4 +11,4 @@ test('creates bounded finite scree stones with terrain normals',()=>{const p=cre
 test('scree distribution is deterministic and seed-sensitive',()=>{assert.deepEqual(createMountainScreePlan({...args,peaks,seed:9}),createMountainScreePlan({...args,peaks,seed:9}));assert.notDeepEqual(createMountainScreePlan({...args,peaks,seed:9}).stones,createMountainScreePlan({...args,peaks,seed:10}).stones);});
 test('rejects invalid terrain, counts, slopes and road descriptors',()=>{assert.throws(()=>createMountainScreePlan({...args,terrain:[]}),RangeError);assert.throws(()=>createMountainScreePlan({...args,count:901}),RangeError);assert.throws(()=>createMountainScreePlan({...args,minSlope:70,maxSlope:20}),RangeError);assert.throws(()=>createMountainScreePlan({...args,roads:[{x:0,z:0}]}),RangeError);});
 test('scree stones avoid road envelopes and peak clearance zones',()=>{const road={x:0,z:1800,length:900,width:10,yaw:Math.PI/2};const p=createMountainScreePlan({...args,peaks,roads:[road],roadClearance:18,rockClearance:34,seed:31});for(const s of p.stones){assert.ok(distanceToRoadEnvelope(s.x,s.z,road)>=18);for(const peak of peaks)assert.ok(Math.hypot(s.x-peak.x,s.z-peak.z)>=peak.width*.7+34);}});
-test('renderer integrates regional instanced scree batches',()=>{const fs=require('node:fs');const main=fs.readFileSync(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/createMountainScreePlan\(/);assert.match(main,/open-world-mountain-scree-/);assert.match(main,/new THREE\.InstancedMesh\(screeGeometry,screeMaterial,cell\.items\.length\)/);});
+test('renderer integrates regional instanced scree batches',()=>{const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/createMountainScreePlan\(/);assert.match(main,/open-world-mountain-scree-/);assert.match(main,/new THREE\.InstancedMesh\(screeGeometry,screeMaterial,cell\.items\.length\)/);});
