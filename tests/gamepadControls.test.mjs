@@ -12,3 +12,14 @@ test('boost face button does not act as an accelerator',()=>{
  const p=makePad({buttons:{2:{pressed:true,value:1}}});
  const v=sampleGamepad(p,0);assert.equal(v.boost,true);assert.equal(v.throttle,0);
 });
+
+test('haptic feedback is bounded and rate-limited',()=>{
+ let time=1000,calls=[];const pad=makePad();pad.vibrationActuator={playEffect:(type,options)=>{calls.push({type,options});return Promise.resolve();},reset:()=>{}};
+ const c=createGamepadController({getGamepads:()=>[pad],now:()=>time});c.poll();
+ c.updateHaptics(.016,{slipAngle:9,surface:'gravel',boost:true,airborne:true});
+ c.updateHaptics(.016,{slipAngle:9,surface:'gravel',boost:true,airborne:true});
+ assert.equal(calls.length,1);assert.equal(calls[0].type,'dual-rumble');
+ assert.ok(calls[0].options.strongMagnitude<=.72);assert.ok(calls[0].options.weakMagnitude<=.396);
+ time+=110;c.updateHaptics(.016,{slipAngle:9,boost:true});
+ assert.equal(calls.length,2);
+});
