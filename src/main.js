@@ -4109,6 +4109,7 @@ const simBot=createSimBot({
   getRenderer:()=>renderer,
   getWheels:()=>wheels,
   getWindupKey:()=>windupKey,
+  getVegetationVisibility:()=>snapshotOpenWorldVegetationVisibility(getWorldEnvironmentState('vegetationVisibility')),
   getBounds:()=>({minX:-560,maxX:560,minZ:-560,maxZ:560}),
   getCheckpoints:()=>routeCheckpoints,
   getStartPos:()=>({x:START_POS.x,z:START_POS.z}),
