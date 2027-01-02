@@ -4395,7 +4395,7 @@ async function launchSelectedGame(){
 }
 function startGame(){
   v8EngineAudio.unlock();
-  gameSfx.unlock().then(ready=>{if(ready){gameSfx.play('start',{gain:.7});gameSfx.play('wind',{gain:.08,loop:true});}});
+  gameSfx.unlock().then(ready=>{if(ready)gameSfx.play('start',{gain:.7});});
   if(!renderer){$('error').textContent='3D ENGINE IS NOT READY — '+($('error').textContent||'Please reload the page.');$('error').classList.remove('hidden');return;}
   // Enter the race synchronously on the tap. Sensor permission is optional
   // and must never hold the player on the START ENGINE screen.
@@ -5420,6 +5420,7 @@ function runFrameBody(dt){
     lastSpeedBlurIntensity=blurIntensity;
   }
   if(state.started&&!photoMode)gamepadController.updateHaptics(dt,{slipAngle:engine?.slipAngle??0,surface:engine?.surface??'asphalt',boost:state.boostActive,airborne:latestSim?.airborne??false});else gamepadController.stopRumble();
+  gameSfx.setWindLevel?.(THREE.MathUtils.clamp(Math.abs(state.speed)/52,0,1),state.started&&!photoMode);
   v8EngineAudio.update({active:state.started&&!photoMode,rpm:engine?.rpm??900,throttle:state.started?state.throttle:0,speed:state.speed,gear:engine?.gear??1,boost:state.boostActive,slipAngle:latestSim?.slipAngle??engine?.slipAngle??0,wheelSlipRatio:engine?.wheelSlipRatio??0,surface:engine?.surface??'asphalt',vehicleId:selectedVehicleId});
   if(state.started){
     const gear=Math.round(engine?.gear??state.gear??1);
