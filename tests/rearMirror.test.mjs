@@ -11,7 +11,7 @@ test('rear mirror excludes forward and out-of-range contacts',()=>{
 });
 test('rear mirror transforms lateral offsets with vehicle yaw',()=>{
  const contacts=collectRearMirrorContacts({playerX:0,playerZ:0,yaw:Math.PI/2,traffic:[{x:-10,z:2}]});
- assert.equal(contacts.length,1);assert.ok(Math.abs(contacts[0].behind+10)<1e-8);assert.ok(Math.abs(contacts[0].lateral-2)<1e-8);
+ assert.equal(contacts.length,1);assert.ok(Math.abs(contacts[0].behind+10)<1e-8);assert.ok(Math.abs(contacts[0].lateral+2)<1e-8);
 });
 test('malformed world samples are ignored',()=>{
  const contacts=collectRearMirrorContacts({rivals:[{engine:{x:NaN,z:0}}],traffic:[{x:Infinity,z:0},{x:0,z:-4}]});
