@@ -11,7 +11,7 @@ import { createFrameScheduler } from './runtimeFrameScheduler.js?v=rebuild-frame
 import { runRuntimeBootSequence } from './runtimeBootSequence.js?v=rebuild-runtime-boot-1';
 import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
-import {createV8EngineAudio} from './v8EngineAudio.js?v=surface-aware-tyre-audio-2';
+import {createV8EngineAudio} from './v8EngineAudio.js?v=vehicle-audio-profiles-1';
 import {createGameSfx} from './gameSfx.js?v=user-sfx-pack-1';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -5415,7 +5415,7 @@ function runFrameBody(dt){
     }
     lastSpeedBlurIntensity=blurIntensity;
   }
-  v8EngineAudio.update({active:state.started&&!photoMode,rpm:engine?.rpm??900,throttle:state.started?state.throttle:0,speed:state.speed,gear:engine?.gear??1,boost:state.boostActive,slipAngle:latestSim?.slipAngle??engine?.slipAngle??0,wheelSlipRatio:engine?.wheelSlipRatio??0,surface:engine?.surface??'asphalt'});
+  v8EngineAudio.update({active:state.started&&!photoMode,rpm:engine?.rpm??900,throttle:state.started?state.throttle:0,speed:state.speed,gear:engine?.gear??1,boost:state.boostActive,slipAngle:latestSim?.slipAngle??engine?.slipAngle??0,wheelSlipRatio:engine?.wheelSlipRatio??0,surface:engine?.surface??'asphalt',vehicleId:selectedVehicleId});
   if(state.started){
     const gear=Math.round(engine?.gear??state.gear??1);
     if(state.boostActive&&!lastSfxBoost)gameSfx.play('wheelspin',{gain:.22,rate:1.12,cooldown:.8});
