@@ -10,11 +10,24 @@ test('PC tiers produce bounded cinematic key/fill balance',()=>{
   assert.ok(g.fillScale<g.keyScale);
  }
 });
-test('golden-hour colour warmth rises around low sun angles',()=>{
- const dawn=samplePCCinematicLighting({sunHeight:.18});
+test('golden-hour warmth is symmetric at sunrise and sunset',()=>{
+ const sunrise=samplePCCinematicLighting({sunHeight:.12});
+ const sunset=samplePCCinematicLighting({sunHeight:-.12});
  const noon=samplePCCinematicLighting({sunHeight:.95});
- assert.ok(dawn.goldenHour>noon.goldenHour);
- assert.notEqual(dawn.sunColor,noon.sunColor);
+ const midnight=samplePCCinematicLighting({sunHeight:-.95});
+ assert.ok(sunrise.goldenHour>noon.goldenHour);
+ assert.ok(sunset.goldenHour>midnight.goldenHour);
+ assert.ok(Math.abs(sunrise.goldenHour-sunset.goldenHour)<1e-12);
+ assert.equal(noon.goldenHour,0);
+ assert.equal(midnight.goldenHour,0);
+ assert.notEqual(sunrise.sunColor,noon.sunColor);
+ assert.notEqual(sunset.sunColor,midnight.sunColor);
+});
+test('golden-hour warmth remains profile-scaled without changing solar timing',()=>{
+ const standard=samplePCCinematicLighting({profile:'standard',sunHeight:0});
+ const ultra=samplePCCinematicLighting({profile:'ultra',sunHeight:0});
+ assert.equal(standard.goldenHour,ultra.goldenHour);
+ assert.ok(ultra.sunColor!==standard.sunColor);
 });
 test('rain and mist soften key light and cool the fill',()=>{
  const clear=samplePCCinematicLighting({sunHeight:.5});
@@ -29,4 +42,5 @@ test('invalid inputs remain finite and bounded',()=>{
  assert.ok(Number.isFinite(g.keyScale));
  assert.ok(Number.isFinite(g.shadowSoftness));
  assert.equal(g.weatherVeil,0);
+ assert.equal(g.goldenHour,0);
 });
