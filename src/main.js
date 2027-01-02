@@ -250,6 +250,7 @@ import { createOpenWorldMountainCliffColliders } from './openWorldMountainCliffC
 import { createOpenWorldRoadsideColliders } from './openWorldRoadsideCollision.js?v=build-481-roadside-infrastructure-collisions-2';
 import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=build-337-topographic-shelter-ecotones-1';
 import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mountain-road-meadow-clearance-1';
+import { createMountainBoulderFieldPlan } from './openWorldMountainBoulderFields.js?v=build-393-alpine-meadow-boulder-fields-1';
 import { createMountainStreamPlan, auditMountainStreamFlow } from './openWorldMountainStreams.js?v=mountain-road-stream-crossings-1';
 import { createMountainStreamCrossingPlan } from './openWorldMountainStreamCrossings.js?v=build-308-stone-arch-stream-crossings-1';
 import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=build-345-exact-stream-surface-runtime-1';
@@ -2133,6 +2134,24 @@ function buildWorld() {
       const mesh=new THREE.InstancedMesh(meadowFlowerGeometry,meadowFlowerMaterial,cell.items.length);mesh.name='open-world-mountain-wildflowers-'+cell.key;mesh.castShadow=false;mesh.receiveShadow=false;
       cell.items.forEach((plant,index)=>{meadowTransform.position.set(plant.x,plant.y+.24*plant.scale,plant.z);alignMeadowPlant(plant);meadowTransform.scale.set(plant.scale,plant.scale*.8,plant.scale);meadowTransform.updateMatrix();mesh.setMatrixAt(index,meadowTransform.matrix);});
       mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:1800});
+    });
+    // Scattered alpine boulder fields add rocky transitions between meadow patches and high terrain.
+    // Regional instance batches preserve visibility culling and avoid per-rock draw calls.
+    const boulderPlan=createMountainBoulderFieldPlan({terrain:mountainBelt.positions,peaks:mountainPlan.peaks,roads:trackData.roads,roadIndex:mountainRoadIndex,roadClearance:18,rockClearance:42,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+3907,boulderCount:mountainEcologyProfile.boulderCount??180,maxSlope:34,minSpacing:9});
+    const boulderGeometry=new THREE.DodecahedronGeometry(1,1),boulderMaterial=mat(mountainEcologyProfile.boulderRock??0x77766e,.98,0);
+    const boulderCells=partitionOpenWorldInstances(boulderPlan.boulders,{cellSize:500});
+    boulderCells.forEach(cell=>{
+      const mesh=new THREE.InstancedMesh(boulderGeometry,boulderMaterial,cell.items.length);
+      mesh.name='open-world-mountain-alpine-boulders-'+cell.key;mesh.castShadow=false;mesh.receiveShadow=true;
+      cell.items.forEach((boulder,index)=>{
+        meadowNormal.set(boulder.normalX,boulder.normalY,boulder.normalZ).normalize();
+        meadowTransform.quaternion.setFromUnitVectors(meadowUp,meadowNormal);meadowTransform.rotateY(boulder.rotation);
+        meadowTransform.position.set(boulder.x,boulder.y+boulder.scaleY*.68,boulder.z);
+        meadowTransform.scale.set(boulder.scaleX,boulder.scaleY,boulder.scaleZ);
+        meadowTransform.updateMatrix();mesh.setMatrixAt(index,meadowTransform.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();
+      addOpenWorldVegetationBatch(mesh,cell,{enterDistance:3600});
     });
     const waterMaterialProfile=getOpenWorldWaterMaterialProfile(map.id);
     // Four narrow watercourses trace low corridors through the mountain terrain.
