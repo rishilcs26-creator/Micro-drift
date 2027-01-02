@@ -3975,7 +3975,7 @@ function updatePhotoCamera(dt){
  const forward=new THREE.Vector3(Math.sin(photoYaw)*Math.cos(photoPitch),Math.sin(photoPitch),Math.cos(photoYaw)*Math.cos(photoPitch)),right=new THREE.Vector3(Math.cos(photoYaw),0,-Math.sin(photoYaw)),movement=new THREE.Vector3();
  if(photoMoveKeys.has('w'))movement.add(forward);if(photoMoveKeys.has('s'))movement.sub(forward);if(photoMoveKeys.has('d'))movement.add(right);if(photoMoveKeys.has('a'))movement.sub(right);if(photoMoveKeys.has('e'))movement.y+=1;if(photoMoveKeys.has('q'))movement.y-=1;
  if(movement.lengthSq()>0)camera.position.addScaledVector(movement.normalize(),photoSpeed*(photoMoveKeys.has('shift')?3:1)*dt);
- camera.lookAt(camera.position.clone().add(forward));const fov=photoFocalLengthToFov(photoLens);if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}camera.rotateZ(THREE.MathUtils.degToRad(photoRoll));
+ camera.lookAt(camera.position.clone().add(forward));const fov=photoFocalLengthToFov(photoLens,36,camera.aspect);if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}camera.rotateZ(THREE.MathUtils.degToRad(photoRoll));
 }
 function bindPhotoMode(){
  $('photoModeBtn')?.addEventListener('click',()=>setPhotoMode(!photoMode));const canvas=$('world');
