@@ -5,7 +5,8 @@ class FakeVector3{constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}set(x,y,z
 function makeRig({wheelMoves=true,bodyMoves=false,centerOffset=0,axisRatio=.48}={}){
  const pivot={rotation:{x:0},position:new FakeVector3(),children:[],getWorldPosition(target){return target.set(this.position.x,this.position.y,this.position.z);}};
  const wheel={isMesh:true,parent:pivot,geometry:{boundingBox:{getCenter(target){return target.set(centerOffset,0,0);},getSize(target){return target.set(axisRatio*.25,.25,.25);}},getAttribute(){return {count:2,getX:()=>0,getY:i=>i?1:0,getZ:i=>i?0:1};}},localToWorld(point){if(!wheelMoves)return point.set(point.x+pivot.position.x,point.y+pivot.position.y,point.z+pivot.position.z);const c=Math.cos(pivot.rotation.x),s=Math.sin(pivot.rotation.x),y=point.y*c-point.z*s,z=point.y*s+point.z*c;return point.set(point.x+pivot.position.x,y+pivot.position.y,z+pivot.position.z);}};
- pivot.children.push(wheel);\n const body={isMesh:true,geometry:{},matrixWorld:{elements:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}};
+ pivot.children.push(wheel);
+ const body={isMesh:true,geometry:{},matrixWorld:{elements:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}};
  const model={traverse(callback){callback(body);},updateMatrixWorld(){}};
  const chassis={getObjectByName(name){return name==='frontLeftWheelNode'?wheel:null;},updateMatrixWorld(){if(bodyMoves)body.matrixWorld.elements[12]=pivot.rotation.x;}};
  return {model,chassis,pivot,wheel,body};
