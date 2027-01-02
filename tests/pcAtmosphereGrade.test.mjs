@@ -22,6 +22,10 @@ test('atmospheric golden-hour contribution is symmetric at sunrise and sunset',(
  assert.equal(noon.goldenHour,0);
  assert.equal(midnight.goldenHour,0);
  assert.ok(noon.daylight>sunrise.daylight);
+ assert.equal(sunrise.fogTintStrength,sunset.fogTintStrength);
+ assert.equal(noon.fogTintStrength,0);
+ assert.equal(midnight.fogTintStrength,0);
+ assert.ok(sunrise.fogTintStrength<=.24);
 });
 test('rain and mist deepen atmospheric veil without destabilising exposure',()=>{
  const clear=samplePCAtmosphereGrade({sunHeight:.7});
