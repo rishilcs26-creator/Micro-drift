@@ -8,6 +8,10 @@ export function createRoadDrainageSettlingBasinPlan(channels,{
   ![length,width].every(Number.isFinite)||length<=0||width<=0||!Number.isInteger(seed))
   throw new RangeError('Drainage settling basin settings are invalid');
  const basins=[];
+ const validChannelCount=channels.reduce((count,channel)=>{
+  if(!channel||![channel.startX,channel.startZ,channel.directionX,channel.directionZ,channel.length].every(Number.isFinite)||channel.length<=0)return count;
+  return Math.hypot(channel.directionX,channel.directionZ)>=1e-6?count+1:count;
+ },0);
  for(let index=0;index<channels.length&&basins.length<maxBasins;index++){
   const channel=channels[index];
   if(!channel||![channel.startX,channel.startZ,channel.directionX,channel.directionZ,channel.length].every(Number.isFinite)||channel.length<=0)continue;
@@ -21,5 +25,5 @@ export function createRoadDrainageSettlingBasinPlan(channels,{
   const yaw=Math.atan2(-dz,dx);
   basins.push(Object.freeze({x,z,y,yaw,length,width,channelIndex:index,seed}));
  }
- return Object.freeze({basins:Object.freeze(basins),count:basins.length,truncatedCount:Math.max(0,channels.length-basins.length)});
+ return Object.freeze({basins:Object.freeze(basins),count:basins.length,truncatedCount:Math.max(0,validChannelCount-basins.length)});
 }
