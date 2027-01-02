@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createMountainStreamGravelBarPlan} from '../src/openWorldMountainStreamGravelBars.js';
 import {sampleContinuousMountainBeltSurface} from '../src/openWorldMountainSurface.js';
 const angularSegments=96,radialSegments=16,innerRadius=100,outerRadius=300;
