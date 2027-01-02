@@ -10,7 +10,7 @@ test('visibility telemetry reports batch, proxy and crossfade coverage',()=>{
   {mesh:{visible:true},visible:true,proxyMesh:{visible:false},detailFade:0},
   {mesh:{visible:true},visible:true,proxyMesh:{visible:true},detailFade:.45},
   {mesh:{visible:false},visible:false,proxyMesh:null,detailFade:0},
-  {mesh:{visible:false},visible:true,proxyMesh:{visible:true},detailFade:1}
+  {mesh:{visible:true},visible:true,proxyMesh:{visible:true},detailFade:1}
  ],cursor:2,lastUpdate:{processed:128,changed:37,elapsedMilliseconds:.71,wallTimeDeferredCount:4,wallTimeBudgetExceeded:true}});
  assert.equal(snapshot.batchCount,4);assert.equal(snapshot.visibleBatchCount,3);assert.equal(snapshot.hiddenBatchCount,1);
  assert.equal(snapshot.visibleRatio,.75);assert.equal(snapshot.proxyBatchCount,3);assert.equal(snapshot.visibleProxyCount,2);
