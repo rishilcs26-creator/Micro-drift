@@ -3362,3 +3362,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Uses one shared low-poly dodecahedron geometry, destination mountain rock palette and deterministic per-instance tones. Instances are partitioned into 500 m regional cells and registered with the existing vegetation visibility system.
 - Added regression coverage for deterministic distribution, terrain alignment, road/peak clearance, slope limits, malformed settings and renderer integration.
 - The renderer seats boulder centres against the sampled surface. Close-range visual inspection and target-PC GPU/frame-time profiling remain outstanding.
+
+
+## Build 394 — terrain-following alpine scree fans
+
+- Added `src/openWorldMountainScree.js`, a deterministic talus/scree fan planner sampling the exact rendered continuous mountain-belt triangles and their normals.
+- Fan candidates are distributed downslope from valid mountain peaks, filtered by slope band, radial bounds, road safety envelopes and exposed-peak clearance. The planner validates terrain grids, road descriptors and count/range settings, and returns immutable placements.
+- Integrated up to 420 small faceted stones per map into 500 m regional instance cells using the existing vegetation visibility scheduler. The renderer applies destination rock coloration and normal-aligned transforms; no collision, terrain deformation, hydraulic simulation or vehicle-physics changes are introduced.
+- Added regression tests for deterministic seeding, finite dimensions and unit normals, malformed inputs, road/peak clearance, and renderer integration.
+- Visual close-range inspection and target-PC GPU/frame-time profiling remain outstanding.
