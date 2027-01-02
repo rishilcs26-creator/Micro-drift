@@ -52,3 +52,16 @@ test('rolling tyre texture remains finite for unknown surfaces and malformed tel
  assert.ok(Number.isFinite(p.roadNoiseCutoff));
  assert.equal(p.roadNoiseLevel,0);
 });
+
+test('vehicle profiles produce distinct engine firing signatures',()=>{
+ const outlaw=sampleV8AudioParameters({rpm:3600,vehicleId:'outlaw'});
+ const timeAttack=sampleV8AudioParameters({rpm:3600,vehicleId:'timeAttack'});
+ const kei=sampleV8AudioParameters({rpm:3600,vehicleId:'kei'});
+ const jdm=sampleV8AudioParameters({rpm:3600,vehicleId:'jdm'});
+ assert.equal(outlaw.firingHz,240);
+ assert.equal(timeAttack.firingHz,120);
+ assert.equal(kei.firingHz,90);
+ assert.equal(jdm.firingHz,180);
+ assert.notEqual(outlaw.turboHz,timeAttack.turboHz);
+ assert.equal(sampleV8AudioParameters({rpm:3600,vehicleId:'unknown'}).firingHz,outlaw.firingHz);
+});
