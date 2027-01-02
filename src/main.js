@@ -2146,7 +2146,7 @@ function buildWorld() {
       cell.items.forEach((boulder,index)=>{
         meadowNormal.set(boulder.normalX,boulder.normalY,boulder.normalZ).normalize();
         meadowTransform.quaternion.setFromUnitVectors(meadowUp,meadowNormal);meadowTransform.rotateY(boulder.rotation);
-        meadowTransform.position.set(boulder.x,boulder.y+boulder.scaleY*.68,boulder.z);
+        meadowTransform.position.set(boulder.x,boulder.y+boulder.scaleY*.98,boulder.z);
         meadowTransform.scale.set(boulder.scaleX,boulder.scaleY,boulder.scaleZ);
         meadowTransform.updateMatrix();mesh.setMatrixAt(index,meadowTransform.matrix);
         boulderColor.set(mountainProfile.rockColor).multiplyScalar(boulderTone[boulder.variant]??.93);mesh.setColorAt(index,boulderColor);
