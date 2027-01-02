@@ -1,3 +1,9 @@
+## Four-corner wheel articulation gate — Build 1282
+
+- Makes the production imported-vehicle wheel validator require exactly four recovered wheel nodes before it evaluates or mutates any wheel pivot. Partial or oversized recovery results fail closed and retain the complete static GLB fallback.
+- Keeps the four-corner count configurable for isolated validator fixtures, while the live GLB loader explicitly requests four. Existing per-wheel checks still verify unique nodes/pivots, centred tyre geometry, local-X spin, stable pivot centres, unchanged chassis meshes and no unexpected visible mesh descendants.
+- Adds regression coverage for three-wheel and five-wheel recovery sets, asserting rejection occurs before any pivot mutation. This is a structural runtime safeguard, not proof of visual correctness for every supplied car on device.
+
 ## Vegetation visibility integrity diagnostics — Build 1279
 
 - Extends the existing read-only vegetation snapshot with missing detail-mesh counts, invalid LOD fade values and mismatches between controller visibility intent and actual mesh/proxy visibility flags.
