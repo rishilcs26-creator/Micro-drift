@@ -1,7 +1,6 @@
 // Terrain-conforming gravel bars along mountain stream margins.
 import { sampleContinuousMountainBeltSurface } from './openWorldMountainSurface.js?v=exact-mountain-surface-1';
 import { createRoadEnvelopeIndex } from './openWorldRoadSafety.js?v=shared-road-envelope-index-1';
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const unit=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);};
 export function createMountainStreamGravelBarPlan({paths=[],terrainSurfacePlan=null,roads=[],roadIndex=null,seed=1,maxBars=24,minWidth=2.2,maxWidth=5.5,minLength=5,maxLength=13,roadClearance=12,maxSlope=26}={}){
  if(!Array.isArray(paths)||!Array.isArray(roads)||!terrainSurfacePlan||typeof terrainSurfacePlan!=='object'||!Number.isFinite(seed)||!Number.isInteger(maxBars)||maxBars<0||maxBars>48||![minWidth,maxWidth,minLength,maxLength,roadClearance,maxSlope].every(Number.isFinite)||minWidth<1||maxWidth<minWidth||maxWidth>9||minLength<2||maxLength<minLength||maxLength>22||roadClearance<0||roadClearance>64||maxSlope<1||maxSlope>60||(terrainSurfacePlan!==null&&(!terrainSurfacePlan||typeof terrainSurfacePlan!=='object'))||(roadIndex!==null&&typeof roadIndex.isClear!=='function'))throw new RangeError('Mountain stream gravel bar settings are invalid');
@@ -25,7 +24,7 @@ export function createMountainStreamGravelBarPlan({paths=[],terrainSurfacePlan=n
     const a=k/ring*Math.PI*2,along=Math.cos(a)*barLength*.5,across=Math.sin(a)*barWidth*.5;
     const x=cx+dx/len*along+nx*side*across,z=cz+dz/len*along+nz*side*across;
     const surface=terrainSurfacePlan?sampleContinuousMountainBeltSurface(terrainSurfacePlan,x,z):null;
-    if(!surface||surface.slope>maxSlope){validPatch=false;break;}
+    if(!surface||surface.slope>maxSlope||!safety.isClear(x,z,roadClearance)){validPatch=false;break;}
     localPositions.push(x,surface.height+.045,z);
     const tone=palette[Math.floor(unit(seed*31+pi*43+at*17+k*7)*palette.length)],shade=.9+unit(seed*37+pi*47+at*23+k*11)*.18;localColors.push(tone[0]*shade,tone[1]*shade,tone[2]*shade);
    }
