@@ -2374,6 +2374,7 @@ function buildWorld() {
     const architectureProxyMaterial=mat(0x62686b,.92,.02);
     const storefrontGlass=mat(0x536c70,.24,.48),storefrontTrim=mat(0xc39a64,.56,.22);
     const storefrontSign=mat(0x293238,.62,.18),storefrontPier=mat(0x777168,.82,.08);
+    const storefrontSignMaterials=new Map();
     const awningFabricA=mat(0x9b5742,.78,.02),awningFabricB=mat(0xe0c99a,.82,.01),awningSupport=mat(0x4c4941,.72,.22);
     const serviceApronConcrete=mat(0x777873,.92,.01),serviceApronMarking=mat(0xd2b77b,.8,.02),serviceApronBollard=mat(0xd0a33f,.68,.12);
     const roofPlantHousing=mat(0x596166,.78,.16),roofPlantMetal=mat(0x303a40,.62,.32),roofPlantVent=mat(0x858b88,.72,.2);
@@ -2768,6 +2769,31 @@ function buildWorld() {
           signX,base+storefront.signY,signZ,0,storefront.yaw,0);
         addBox(detailGroup,storefront.signWidth+.28,.14,.28,storefrontTrim,
           signX,base+storefront.signY+storefront.signHeight*.5+.08,signZ,0,storefront.yaw,0);
+        // Cached canvas lettering turns the existing sign fascia into a readable shop identity.
+        let signFaceMaterial=storefrontSignMaterials.get(storefront.signText);
+        if(!signFaceMaterial){
+          const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=128;
+          const signContext=signCanvas.getContext('2d');
+          if(signContext){
+            signContext.fillStyle='#293238';signContext.fillRect(0,0,512,128);
+            signContext.strokeStyle='#d6b77b';signContext.lineWidth=7;signContext.strokeRect(8,8,496,112);
+            signContext.fillStyle='#f4e7c9';signContext.font='700 42px Arial,sans-serif';
+            signContext.textAlign='center';signContext.textBaseline='middle';
+            signContext.fillText(storefront.signText,256,65,460);
+            const signTexture=new THREE.CanvasTexture(signCanvas);
+            signTexture.colorSpace=THREE.SRGBColorSpace;
+            signFaceMaterial=new THREE.MeshStandardMaterial({map:signTexture,roughness:.72,metalness:.08});
+            storefrontSignMaterials.set(storefront.signText,signFaceMaterial);
+          }
+        }
+        if(signFaceMaterial){
+          const signFace=new THREE.Mesh(new THREE.PlaneGeometry(storefront.signWidth*.9,storefront.signHeight*.72),signFaceMaterial);
+          const [faceX,faceZ]=point(0,storefront.frontOffset+.345);
+          signFace.position.set(faceX,base+storefront.signY,faceZ);
+          signFace.rotation.y=storefront.yaw+Math.PI/2;
+          signFace.castShadow=false;signFace.receiveShadow=true;
+          signFace.name='commercial-storefront-readable-sign-face';detailGroup.add(signFace);
+        }
         for(const display of storefront.displays){
           const [wx,wz]=point(display.along,storefront.frontOffset+.3);
           addBox(detailGroup,display.width,display.height,.16,storefrontGlass,
