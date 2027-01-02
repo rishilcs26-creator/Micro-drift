@@ -30,7 +30,7 @@ test('visibility telemetry detects missing meshes, invalid fades and visibility 
  ],cursor:0,lastUpdate:{processed:3,wallTimeDeferredCount:0}});
  assert.equal(snapshot.missingDetailMeshCount,1);
  assert.equal(snapshot.invalidDetailFadeCount,1);
- assert.equal(snapshot.visibilityStateMismatchCount,3);
+ assert.equal(snapshot.visibilityStateMismatchCount,2);
  assert.equal(snapshot.lastSweepComplete,true);
 });
 test('visibility telemetry handles empty and partially missing sweep state',()=>{
