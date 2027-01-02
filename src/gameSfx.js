@@ -33,7 +33,7 @@ async function extractZipEntry(bytes,entry){
 }
 export function createGameSfx({AudioContextClass=globalThis.AudioContext??globalThis.webkitAudioContext,fetchImpl=globalThis.fetch,archiveUrl=new URL('../macro_drift_game_sfx.zip',import.meta.url)}={}){
  let context=null,master=null,loading=null,loaded=false,enabled=true,volume=.55;
- const buffers=new Map(),lastPlayed=new Map();let voices=0;
+ const buffers=new Map(),lastPlayed=new Map();let voices=0,windNode=null,windGain=null;
  const build=()=>{if(context)return true;if(typeof AudioContextClass!=='function')return false;try{context=new AudioContextClass();master=context.createGain();master.gain.value=volume;master.connect(context.destination);return true;}catch{context=null;master=null;return false;}};
  const load=()=>{
   if(loading)return loading;
@@ -55,8 +55,22 @@ export function createGameSfx({AudioContextClass=globalThis.AudioContext??global
   const now=context.currentTime;if(now-(lastPlayed.get(name)??-Infinity)<cooldown)return false;lastPlayed.set(name,now);
   try{const source=context.createBufferSource(),level=context.createGain();source.buffer=buffer;source.playbackRate.value=clamp(rate,.65,1.5);source.loop=loop;level.gain.value=clamp(gain,0,1);source.connect(level);level.connect(master);voices++;source.onended=()=>{voices=Math.max(0,voices-1);source.disconnect();level.disconnect();};source.start();return true;}catch{return false;}
  };
- const setEnabled=value=>{enabled=Boolean(value);if(master)master.gain.setTargetAtTime(enabled?volume:0,context.currentTime,.04);};
- const setVolume=value=>{volume=clamp(Number.isFinite(Number(value))?Number(value):volume,0,1);if(master)master.gain.setTargetAtTime(enabled?volume:0,context.currentTime,.04);return volume;};
- const dispose=()=>{try{context?.close();}catch{}context=null;master=null;buffers.clear();loaded=false;loading=null;};
- return Object.freeze({unlock,load,play,setEnabled,setVolume,dispose,get loaded(){return loaded;},get enabled(){return enabled;},get volume(){return volume;}});
+ const stopLoops=()=>{
+  if(windNode){try{windNode.stop();}catch{}try{windNode.disconnect();}catch{}windNode=null;}
+  if(windGain){try{windGain.disconnect();}catch{}windGain=null;}
+ };
+ const setWindLevel=(speedRatio=0,active=true)=>{
+  if(!enabled||!context||!master||!loaded){if(windGain&&context)windGain.gain.setTargetAtTime(0,context.currentTime,.08);return;}
+  const target=active?clamp(speedRatio*speedRatio*.18,0,.18):0;
+  if(!windNode&&target>.004){
+   const buffer=buffers.get('wind');if(!buffer)return;
+   try{windNode=context.createBufferSource();windGain=context.createGain();windNode.buffer=buffer;windNode.loop=true;windGain.gain.value=0;windNode.connect(windGain);windGain.connect(master);windNode.start();}
+   catch{stopLoops();return;}
+  }
+  if(windGain)windGain.gain.setTargetAtTime(target,context.currentTime,.12);
+ };
+ const setEnabled=value=>{enabled=Boolean(value);if(master&&context)master.gain.setTargetAtTime(enabled?volume:0,context.currentTime,.04);if(!enabled&&windGain&&context)windGain.gain.setTargetAtTime(0,context.currentTime,.04);};
+ const setVolume=value=>{volume=clamp(Number.isFinite(Number(value))?Number(value):volume,0,1);if(master&&context)master.gain.setTargetAtTime(enabled?volume:0,context.currentTime,.04);return volume;};
+ const dispose=()=>{stopLoops();try{context?.close();}catch{}context=null;master=null;buffers.clear();loaded=false;loading=null;};
+ return Object.freeze({unlock,load,play,setWindLevel,stopLoops,setEnabled,setVolume,dispose,get loaded(){return loaded;},get enabled(){return enabled;},get volume(){return volume;}});
 }
