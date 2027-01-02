@@ -207,6 +207,7 @@ import { createOpenWorldRoadCuttingPlan } from './openWorldRoadCuttings.js?v=bui
 import { createRoadCutGeologyPlan } from './roadCutGeology.js?v=build-286-shared-road-cut-profile-1';
 import { createRoadDrainagePlan, createRoadDrainageOutletPlan } from './openWorldRoadDrainage.js?v=build-273-culvert-outlet-aprons-1';
 import { createRoadDrainageScourChannelPlan } from './openWorldDrainageScour.js?v=build-307-drainage-scour-channels-1';
+import { createRoadDrainageSettlingBasinPlan } from './openWorldDrainageSettlingBasins.js?v=build-392-culvert-settling-basins-1';
 import { createRoadRunoffPlan } from './openWorldRunoffChannels.js?v=build-274-paired-terrain-conforming-swales-1';
 import { createRoadReflectorPlan } from './openWorldRoadReflectors.js?v=full-scale-road-reflectors-1';
 import { createOpenWorldRemoteTrailReflectorPlan } from './openWorldRemoteTrailReflectors.js?v=build-593-remote-trail-reflective-delineators-1';
@@ -1439,6 +1440,25 @@ function buildWorld() {
           const scourMaterial=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.97,metalness:0});
           const scourMesh=new THREE.Mesh(scourGeometry,scourMaterial);
           scourMesh.name='terrain-following-culvert-scour-channel-dressing';scourMesh.castShadow=false;scourMesh.receiveShadow=true;scene.add(scourMesh);
+        }
+        // Shallow gravel settling basins finish the downstream ends of the
+        // terrain-following scour ribbons. They are visual dressing, not water simulation.
+        const settling=createRoadDrainageSettlingBasinPlan(scour.channels,{
+          terrainHeightAt:getOpenWorldRuntimeState().terrainHeightSampler,maxBasins:16,length:8.5,width:6.2
+        });
+        if(settling.basins.length){
+          const basinGeometry=new THREE.SphereGeometry(1,12,6);
+          const basinMaterial=mat(0x514e46,.99,0);
+          const basinBatch=new THREE.InstancedMesh(basinGeometry,basinMaterial,settling.basins.length);
+          const basinPose=new THREE.Object3D();
+          settling.basins.forEach((basin,index)=>{
+            basinPose.position.set(basin.x,basin.y+.075,basin.z);
+            basinPose.rotation.y=basin.yaw;
+            basinPose.scale.set(basin.length*.5,.075,basin.width*.5);
+            basinPose.updateMatrix();basinBatch.setMatrixAt(index,basinPose.matrix);
+          });
+          basinBatch.instanceMatrix.needsUpdate=true;basinBatch.name='culvert-downstream-gravel-settling-basins';
+          basinBatch.castShadow=false;basinBatch.receiveShadow=true;scene.add(basinBatch);
         }
       }
     }
