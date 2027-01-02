@@ -21,6 +21,8 @@ test('each of eight outer settlements receives one deterministic identity landma
  assert.deepEqual(first.landmarks.map(item=>item.kind),settlements.map(item=>item.kind));
  assert.equal(new Set(first.landmarks.map(item=>item.id)).size,8);
  assert.ok(first.components.length>=50&&first.components.length<=100);
+ assert.equal(first.components.filter(part=>part.role==='sign').length,8);
+ assert.ok(first.landmarks.every(item=>item.components.filter(part=>part.role==='sign').length===1));
 });
 
 test('landmark components inherit settlement positions and face the regional centre',()=>{
@@ -56,4 +58,7 @@ test('runtime renders the planned landmarks as terrain-aligned static scenery',a
  assert.match(main,/openWorldLayout\.outerSettlements/);
  assert.match(main,/outerSettlementLandmarkReport/);
  assert.match(main,/sampleOpenWorldGroundHeight\(landmarkPart\.x,landmarkPart\.z\)/);
+ assert.match(main,/outerSettlementSignMaterials/);
+ assert.match(main,/new THREE\.CanvasTexture\(signCanvas\)/);
+ assert.match(main,/fillText\(landmarkPart\.landmarkName/);
 });
