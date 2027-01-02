@@ -6,6 +6,7 @@ const unit=n=>{const x=Math.sin(n*157.31+91.7)*43758.5453;return x-Math.floor(x)
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 export function createMountainScreePlan({terrain=[],peaks=[],roads=[],roadIndex=null,innerRadius=1350,outerRadius=3650,angularSegments=384,radialSegments=64,seed=1,count=420,roadClearance=20,rockClearance=34,minSlope=17,maxSlope=43}={}){
  if(!Array.isArray(terrain)||!Array.isArray(peaks)||!Array.isArray(roads)||!Number.isFinite(seed)||!Number.isInteger(count)||count<0||count>900||![innerRadius,outerRadius,roadClearance,rockClearance,minSlope,maxSlope].every(Number.isFinite)||innerRadius<0||outerRadius<=innerRadius||roadClearance<0||roadClearance>64||rockClearance<0||minSlope<0||maxSlope<=minSlope||maxSlope>85||!Number.isInteger(angularSegments)||angularSegments<8||!Number.isInteger(radialSegments)||radialSegments<2||(roadIndex&&typeof roadIndex.isClear!=='function'))throw new RangeError('Mountain scree settings are invalid');
+ for(const road of roads)if(!road||![road.x,road.z,road.yaw,road.length,road.width].every(Number.isFinite)||road.length<=0||road.width<=0)throw new RangeError('Mountain scree road descriptors are invalid');
  const expected=(radialSegments+1)*(angularSegments+1)*3;
  if(terrain.length!==expected||!Array.from(terrain).every(Number.isFinite))throw new RangeError('Mountain scree terrain grid is invalid');
  const surfacePlan={positions:terrain,angularSegments,radialSegments,innerRadius,outerRadius};
