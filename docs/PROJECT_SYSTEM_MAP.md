@@ -3556,3 +3556,5 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The retry restores any partially modified wheel geometry before disposing the rejected LOD, then records the LOD failure and fallback outcome in runtime status and fallback diagnostics.
 - A failed mobile LOD can no longer directly leave the player on the procedural default when the original supplied vehicle remains loadable. If both assets fail, the combined failure is retained for diagnosis.
 - Added regression assertions for the quality-gate fallback path, wheel-state restoration and loader module cache invalidation. HTTP asset delivery and on-device visual verification remain separate checks.
+
+- Follow-up cache hardening: the HTML entry point also versions the main module URL so browsers with a previously cached main script receive the new mobile-LOD fallback logic.
