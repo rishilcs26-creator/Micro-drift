@@ -3473,3 +3473,10 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Rapid reactivation starts a fresh loop while the previous source completes its fade; source-ended callbacks only clear the currently active loop, preventing an older source from clearing a newer one.
 - Explicit disposal still stops and disconnects immediately. The game SFX module URL is cache-busted for deployed clients.
 - Regression coverage exercises repeated inactive updates, timed stop scheduling, reactivation during fade-out, and source ownership after overlapping transitions.
+
+
+## Build 397 — single-face outer-settlement sign rendering
+
+- Separated the readable sign artwork from its solid backing board. Each landmark now uses a dedicated, correctly oriented front-facing plane rather than mapping the canvas texture onto every face of a rectangular box.
+- Sign artwork remains cached per unique landmark name; backing boards continue through the existing static box batching path. The eight face meshes are static, cast no shadows, and add no collision or per-frame simulation.
+- Regression coverage checks the dedicated plane geometry, face identity and yaw-relative placement. In-browser close-range readability and target-PC GPU/frame-time profiling remain outstanding.

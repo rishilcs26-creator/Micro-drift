@@ -2842,11 +2842,11 @@ function buildWorld() {
     for(const landmarkPart of outerSettlementLandmarkPlan.components){
       const ground=sampleOpenWorldGroundHeight(landmarkPart.x,landmarkPart.z);
       const baseY=Number.isFinite(ground)?ground:0;
-      let material;
+      let material,signFaceMaterial=null;
       if(landmarkPart.role==='sign'){
         const key='sign:'+landmarkPart.landmarkName;
-        material=outerSettlementSignMaterials.get(key);
-        if(!material){
+        signFaceMaterial=outerSettlementSignMaterials.get(key);
+        if(!signFaceMaterial){
           const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=256;
           const signContext=signCanvas.getContext('2d');
           signContext.fillStyle='#172329';signContext.fillRect(0,0,512,256);
@@ -2860,9 +2860,10 @@ function buildWorld() {
           signContext.fillText('OUTER DISTRICT  /  DRIVE SAFE',256,166,430);
           const signTexture=new THREE.CanvasTexture(signCanvas);signTexture.colorSpace=THREE.SRGBColorSpace;
           signTexture.anisotropy=Math.min(renderer?.capabilities?.getMaxAnisotropy?.()||4,8);
-          material=new THREE.MeshStandardMaterial({map:signTexture,roughness:.72,metalness:.16});
-          outerSettlementSignMaterials.set(key,material);
+          signFaceMaterial=new THREE.MeshStandardMaterial({map:signTexture,roughness:.72,metalness:.16});
+          outerSettlementSignMaterials.set(key,signFaceMaterial);
         }
+        material=mat(0x26343a,.72,.12);
       }else{
         const key=landmarkPart.color;
         material=outerSettlementLandmarkMaterials.get(key);
@@ -2870,6 +2871,15 @@ function buildWorld() {
       }
       addBox(scene,landmarkPart.width,landmarkPart.height,landmarkPart.length,material,
         landmarkPart.x,baseY+landmarkPart.yOffset,landmarkPart.z,0,landmarkPart.yaw,0);
+      // Keep lettering on one correctly oriented front plane instead of repeating a stretched canvas across all six box faces.
+      if(signFaceMaterial){
+        const face=new THREE.Mesh(new THREE.PlaneGeometry(landmarkPart.width*.94,landmarkPart.height*.9),signFaceMaterial);
+        const faceOffset=landmarkPart.length*.5+.012;
+        face.position.set(landmarkPart.x+Math.sin(landmarkPart.yaw)*faceOffset,
+          baseY+landmarkPart.yOffset,landmarkPart.z+Math.cos(landmarkPart.yaw)*faceOffset);
+        face.rotation.y=landmarkPart.yaw;face.castShadow=false;face.receiveShadow=true;
+        face.name='outer-settlement-sign-face';scene.add(face);
+      }
     }
     getOpenWorldRuntimeState().outerSettlementLandmarkReport={
       landmarkCount:outerSettlementLandmarkPlan.landmarkCount,

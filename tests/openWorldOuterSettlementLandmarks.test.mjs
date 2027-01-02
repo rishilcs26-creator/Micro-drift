@@ -61,4 +61,7 @@ test('runtime renders the planned landmarks as terrain-aligned static scenery',a
  assert.match(main,/outerSettlementSignMaterials/);
  assert.match(main,/new THREE\.CanvasTexture\(signCanvas\)/);
  assert.match(main,/fillText\(landmarkPart\.landmarkName/);
+ assert.match(main,/new THREE\.PlaneGeometry\(landmarkPart\.width\*\.94,landmarkPart\.height\*\.9\)/);
+ assert.match(main,/outer-settlement-sign-face/);
+ assert.match(main,/Math\.sin\(landmarkPart\.yaw\)\*faceOffset/);
 });
