@@ -11,11 +11,17 @@ test('PC atmospheric grade remains finite and bounded through day, dusk and nigh
   assert.ok(g.fogDensityScale>=1);
  }
 });
-test('golden hour is identified separately from full daylight',()=>{
- const dawn=samplePCAtmosphereGrade({sunHeight:.24});
+test('atmospheric golden-hour contribution is symmetric at sunrise and sunset',()=>{
+ const sunrise=samplePCAtmosphereGrade({sunHeight:.12});
+ const sunset=samplePCAtmosphereGrade({sunHeight:-.12});
  const noon=samplePCAtmosphereGrade({sunHeight:.95});
- assert.ok(dawn.goldenHour>noon.goldenHour);
- assert.ok(noon.daylight>dawn.daylight);
+ const midnight=samplePCAtmosphereGrade({sunHeight:-.95});
+ assert.ok(sunrise.goldenHour>noon.goldenHour);
+ assert.ok(sunset.goldenHour>midnight.goldenHour);
+ assert.ok(Math.abs(sunrise.goldenHour-sunset.goldenHour)<1e-12);
+ assert.equal(noon.goldenHour,0);
+ assert.equal(midnight.goldenHour,0);
+ assert.ok(noon.daylight>sunrise.daylight);
 });
 test('rain and mist deepen atmospheric veil without destabilising exposure',()=>{
  const clear=samplePCAtmosphereGrade({sunHeight:.7});
@@ -24,8 +30,9 @@ test('rain and mist deepen atmospheric veil without destabilising exposure',()=>
  assert.ok(storm.fogDensityScale>clear.fogDensityScale);
  assert.ok(storm.exposure<clear.exposure);
 });
-test('damaged weather inputs are clamped safely',()=>{
+test('damaged weather and solar inputs are clamped safely and neutral',()=>{
  const g=samplePCAtmosphereGrade({sunHeight:Infinity,rainIntensity:NaN,mistIntensity:-10});
  assert.ok(Number.isFinite(g.exposure));
  assert.equal(g.weatherVeil,0);
+ assert.equal(g.goldenHour,0);
 });

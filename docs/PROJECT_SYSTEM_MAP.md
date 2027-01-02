@@ -1,3 +1,11 @@
+## Symmetric sunrise and sunset atmospheric grading — Build 1273
+
+- Corrects the separate PC atmospheric fog/exposure grade to use the same bounded solar-elevation horizon model as Build 1272.
+- Sunrise and sunset now receive equal golden-hour atmospheric contribution; high noon and deep night remain neutral. The ordinary day/night fog transition remains intact, so the full fog colour still follows daylight independently of the warm horizon tint.
+- Invalid solar samples fall back to a neutral noon state. Rain/mist attenuation, exposure bounds, fog-density scaling and existing shader integration are unchanged.
+- Adds regression coverage for sunrise/sunset symmetry, noon/midnight neutrality, daylight separation and malformed-input safety. No new render pass, scene object, material or per-frame allocation is introduced.
+- Actual in-game visual review and target-PC colour calibration remain outstanding.
+
 ## Symmetric sunrise and sunset cinematic lighting — Build 1272
 
 - Replaces the one-sided dawn warmth window with a solar-elevation model that treats sunrise and sunset symmetrically.

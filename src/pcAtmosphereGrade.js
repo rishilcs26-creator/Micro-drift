@@ -9,11 +9,14 @@ const mixHex=(a,b,t)=>{const c=s=>mix((a>>s)&255,(b>>s)&255,t);return(c(16)<<16)
  * gently in wet or misty weather. It never changes geometry or material maps.
  */
 export function samplePCAtmosphereGrade({sunHeight=0,rainIntensity=0,mistIntensity=0}={}){
- const sun=Number.isFinite(sunHeight)?clamp((sunHeight+1)*.5):.5;
+ const elevation=Number.isFinite(sunHeight)?clamp(sunHeight,-1,1):1;
+ const sun=(elevation+1)*.5;
  const rain=Number.isFinite(rainIntensity)?clamp(rainIntensity):0;
  const mist=Number.isFinite(mistIntensity)?clamp(mistIntensity):0;
  const daylight=smoothstep(.34,.66,sun);
- const golden=smoothstep(.48,.62,sun)*(1-smoothstep(.68,.82,sun));
+ // Treat both horizon crossings alike; noon and deep night remain neutral.
+ const horizonProximity=1-Math.abs(elevation);
+ const golden=smoothstep(.72,.94,horizonProximity);
  const night=1-daylight;
  const weatherVeil=clamp(rain*.24+mist*.34,0,.48);
  const exposure=clamp(.91+daylight*.25+golden*.035-weatherVeil*.13,.78,1.22);
