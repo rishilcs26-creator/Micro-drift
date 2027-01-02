@@ -1,9 +1,9 @@
 ## Photo-mode camera studio
 
 - Adds 24/35/50/85 mm lens presets using a 36 mm full-frame horizontal sensor model, converting focal length into perspective-camera field of view.
-- Adds controlled horizon roll and a PNG shutter that captures the current renderer canvas.
+- Adds controlled horizon roll and a PNG shutter. The shutter explicitly renders the current scene/camera immediately before export, avoiding reliance on a preserved WebGL drawing buffer and avoiding the permanent performance cost of `preserveDrawingBuffer`.
 - Adds a 0–24 sun-hour slider. During Photo Mode only, the open-world lighting clock is overridden through the existing map-specific day/night profile; exiting Photo Mode restores the live world clock.
-- Adds tested pure conversion helpers for lens field of view and sun-hour/elapsed-time round trips across map phase offsets.
+- Adds tested pure conversion helpers for lens field of view, bounded roll and sun-hour/elapsed-time round trips across map phase offsets. Photo roll resets on entry/exit and the default 68° driving-camera FOV is restored when Photo Mode closes.
 - Photo mode remains limited to open-world sessions and continues to pause driving physics. Image capture, visual composition and lighting quality need browser/PC visual validation.
 
 ## Analogue drift grip and traction-control recovery
