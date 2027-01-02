@@ -3444,3 +3444,11 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - The photo time override is active only while Photo Mode is enabled; exiting restores the live world clock. Existing map-specific phase offsets are retained.
 - Adds PNG shutter capture from the current WebGL canvas after a fresh render, plus responsive touch controls and live readouts. Captures are local browser downloads; no upload is performed.
 - Pure helper tests cover focal-length/FOV mapping, roll limits, day/night cycle round trips and input clamping. Browser screenshot output and visual grading still require desktop/mobile browser validation.
+
+
+## Wind-audio loop lifecycle hardening
+
+- The wind ambience loop now schedules a short gain fade and a timed source stop when driving becomes inactive, speed drops below the audible threshold, or audio is disabled. It no longer leaves a silent looping buffer source running indefinitely.
+- Rapid reactivation starts a fresh loop while the previous source completes its fade; source-ended callbacks only clear the currently active loop, preventing an older source from clearing a newer one.
+- Explicit disposal still stops and disconnects immediately. The game SFX module URL is cache-busted for deployed clients.
+- Regression coverage exercises repeated inactive updates, timed stop scheduling, reactivation during fade-out, and source ownership after overlapping transitions.
