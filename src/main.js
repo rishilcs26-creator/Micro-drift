@@ -12,6 +12,7 @@ import { runRuntimeBootSequence } from './runtimeBootSequence.js?v=rebuild-runti
 import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import {createV8EngineAudio} from './v8EngineAudio.js?v=vehicle-audio-profiles-1';
+import {createGamepadController} from './gamepadControls.js?v=gamepad-haptics-2';
 import {createGameSfx} from './gameSfx.js?v=user-sfx-pack-1';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -411,6 +412,7 @@ function persistOpenWorldMapAudits(){if(!getOpenWorldRuntimeState().auditMapId)r
 const OPEN_WORLD_COLLISION_QUERY={spatialGrid:null,dynamicSegments:[],dynamicCircles:[]};
 
 let raceCameraMode=CAMERA_IDS.includes(playerPreferences.camera)?playerPreferences.camera:'chase';
+const gamepadController=createGamepadController({onAction:action=>{if(action==='pause'&&state.started)togglePause({source:'gamepad'});else if(action==='camera')setRaceCameraMode(CAMERA_IDS[(CAMERA_IDS.indexOf(raceCameraMode)+1)%CAMERA_IDS.length]);else if((action==='shiftUp'||action==='shiftDown')&&state.started&&!photoMode&&!(activeGameMode==='race'&&raceCountdown>0))shiftGear(action==='shiftUp'?1:-1);}});
 let cameraTransition=null,lastRaceCameraPose=null;
 let photoMode=false,photoYaw=0,photoPitch=0,photoSpeed=28,photoDrag=null;
 const keys=new Set();
@@ -4735,7 +4737,9 @@ function bind(){
     const liveStick=state.driveStickInput;
     const stick=liveStick?.active&&(liveStick.throttle>.01||liveStick.reverse||Math.abs(liveStick.steer)>.01)?liveStick:leftJoystick;
     const controls=composeGestureControls({keys,leftJoystick:stick,rightDriftGesture,handbrakeHeld:touchHeld.handbrake,launchControl:state.launchControl,manualGear:state.manualGear,autoSequential:state.autoSequential,boostHeld:touchHeld.boostRequested});
-    state.throttle=controls.throttle;state.brake=Math.max(controls.brake,touchHeld.brake?1:0);state.reverse=controls.reverse;state.neutral=controls.neutral;state.steer=controls.steer;state.handbrake=controls.handbrake;state.boostRequested=controls.boostRequested;state.clutchKick=controls.clutchKick;
+    const pad=gamepadController.poll(state.speed);
+    const merged=pad.active?{...controls,throttle:Math.max(controls.throttle,pad.throttle),brake:Math.max(controls.brake,pad.brake),steer:Math.abs(pad.steer)>Math.abs(controls.steer)?pad.steer:controls.steer,handbrake:controls.handbrake||pad.handbrake,boostRequested:controls.boostRequested||pad.boost,reverse:controls.reverse||pad.reverse}:controls;
+    state.throttle=merged.throttle;state.brake=Math.max(merged.brake,touchHeld.brake?1:0);state.reverse=merged.reverse;state.neutral=merged.neutral;state.steer=merged.steer;state.handbrake=merged.handbrake;state.boostRequested=merged.boostRequested;state.clutchKick=controls.clutchKick;
   };
   frameSyncInputs=syncInputs;frameClearHeldControls=clearHeldControls;frameClearBoostRequest=()=>{touchHeld.boostRequested=false;$('boostBtn')?.classList.remove('engaged');};
   const releaseGesture=e=>{
@@ -5415,6 +5419,7 @@ function runFrameBody(dt){
     }
     lastSpeedBlurIntensity=blurIntensity;
   }
+  if(state.started&&!photoMode)gamepadController.updateHaptics(dt,{slipAngle:engine?.slipAngle??0,surface:engine?.surface??'asphalt',boost:state.boostActive,airborne:latestSim?.airborne??false});else gamepadController.stopRumble();
   v8EngineAudio.update({active:state.started&&!photoMode,rpm:engine?.rpm??900,throttle:state.started?state.throttle:0,speed:state.speed,gear:engine?.gear??1,boost:state.boostActive,slipAngle:latestSim?.slipAngle??engine?.slipAngle??0,wheelSlipRatio:engine?.wheelSlipRatio??0,surface:engine?.surface??'asphalt',vehicleId:selectedVehicleId});
   if(state.started){
     const gear=Math.round(engine?.gear??state.gear??1);
