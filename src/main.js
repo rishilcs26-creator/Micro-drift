@@ -13,6 +13,7 @@ import { StuntScoringController } from './stuntScoring.js?v=stunt-score-1';
 import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import {createV8EngineAudio} from './v8EngineAudio.js?v=vehicle-audio-profiles-1';
 import {createGamepadController} from './gamepadControls.js?v=gamepad-haptics-2';
+import {photoLensFov,photoRollRadians,photoHourToElapsed,photoElapsedToHour} from './photoModeControls.js?v=photo-mode-pro-camera-1';
 import {collectRearMirrorContacts} from './rearMirror.js?v=rear-mirror-contacts-1';
 import {createGameSfx} from './gameSfx.js?v=user-sfx-pack-1';
 import * as THREE from 'three';
@@ -415,7 +416,7 @@ const OPEN_WORLD_COLLISION_QUERY={spatialGrid:null,dynamicSegments:[],dynamicCir
 let raceCameraMode=CAMERA_IDS.includes(playerPreferences.camera)?playerPreferences.camera:'chase';
 const gamepadController=createGamepadController({onAction:action=>{if(action==='pause'&&state.started)togglePause({source:'gamepad'});else if(action==='camera')setRaceCameraMode(CAMERA_IDS[(CAMERA_IDS.indexOf(raceCameraMode)+1)%CAMERA_IDS.length]);else if((action==='shiftUp'||action==='shiftDown')&&state.started&&!photoMode&&!(activeGameMode==='race'&&raceCountdown>0))shiftGear(action==='shiftUp'?1:-1);}});
 let cameraTransition=null,lastRaceCameraPose=null;
-let photoMode=false,photoYaw=0,photoPitch=0,photoSpeed=28,photoDrag=null;
+let photoMode=false,photoYaw=0,photoPitch=0,photoSpeed=28,photoDrag=null,photoLensMm=35,photoRollDegrees=0,photoSunHour=null,photoOriginalFov=68;
 const keys=new Set();
 const photoMoveKeys=new Set();
 const cameraControllers={chase:new DynamicChaseCamera(),cockpit:new CockpitPOVCamera(),cinematic:new AdaptiveCinematicDirector(),action:new AdaptiveActionDirector()};
@@ -982,7 +983,7 @@ const worldReplacementLifecycle=createWorldReplacementLifecycle();
 const worldBuildContextRegistry=createWorldBuildContextRegistry();
 let activeWorldBuildContext=null;
 function getActiveWorldResource(key){return getWorldBuildResource(worldBuildContextRegistry,key);}
-function getWorldEnvironmentTime(){return getActiveWorldResource('environment')?.elapsedSeconds??0;}
+function getWorldEnvironmentTime(){const environment=getActiveWorldResource('environment'),lighting=environment?.getState('dayNightLighting');if(photoMode&&Number.isFinite(photoSunHour)&&lighting?.profile)return photoHourToElapsed(lighting.profile,photoSunHour);return environment?.elapsedSeconds??0;}
 function getWorldEnvironmentState(key){return getActiveWorldResource('environment')?.getState(key)??null;}
 function getOpenWorldRuntimeState(){return getWorldEnvironmentState('openWorldRuntime')??{discoveries:[],discoveryScanClock:0,terrainLodMeshes:new Map()};}
 const fallbackWorldCollisionRegistries=createWorldCollisionRegistries();
@@ -3964,20 +3965,28 @@ function placeCarAt(x,z,yaw){
 }
 function setPhotoMode(enabled){
  if(enabled&&(!state.started||activeGameMode!=='openWorld')){showToast('PHOTO MODE · ENTER AN OPEN-WORLD MAP FIRST');return;}
+ const entering=Boolean(enabled)&&!photoMode;
+ if(entering){photoOriginalFov=camera.fov;photoLensMm=35;photoRollDegrees=0;const lighting=getWorldEnvironmentState('dayNightLighting'),environment=getActiveWorldResource('environment');photoSunHour=lighting?.profile?photoElapsedToHour(lighting.profile,environment?.elapsedSeconds??0):null;}
  photoMode=Boolean(enabled);photoMoveKeys.clear();keys.clear();
  if(photoMode){state.throttle=0;state.steer=0;state.brake=false;state.handbrake=false;state.boostRequested=false;state.reverse=false;state.drift=false;state.driveStickInput={active:false,source:'photo-mode',x:0,y:0,throttle:0,reverse:false,steer:0};}
  const panel=$('photoModePanel'),button=$('photoModeBtn'),hud=$('hud');
- if(photoMode){const direction=camera.getWorldDirection(new THREE.Vector3()).normalize();photoYaw=Math.atan2(direction.x,direction.z);photoPitch=Math.asin(THREE.MathUtils.clamp(direction.y,-.98,.98));photoDrag=null;hud?.classList.add('photo-mode');panel?.classList.remove('hidden');button?.classList.add('active');button?.setAttribute('aria-pressed','true');if(button)button.textContent='EXIT PHOTO';showToast('PHOTO MODE · FREE CAMERA · DRIVING PHYSICS PAUSED');}
- else{hud?.classList.remove('photo-mode');panel?.classList.add('hidden');button?.classList.remove('active');button?.setAttribute('aria-pressed','false');if(button)button.textContent='PHOTO MODE';cameraTransition=null;lastRaceCameraPose=null;Object.values(cameraControllers).forEach(controller=>controller.reset());showToast('PHOTO MODE OFF · RESUMING DRIVE');}
+ if(photoMode){const direction=camera.getWorldDirection(new THREE.Vector3()).normalize();photoYaw=Math.atan2(direction.x,direction.z);photoPitch=Math.asin(THREE.MathUtils.clamp(direction.y,-.98,.98));photoDrag=null;hud?.classList.add('photo-mode');panel?.classList.remove('hidden');button?.classList.add('active');button?.setAttribute('aria-pressed','true');if(button)button.textContent='EXIT PHOTO';const lens=$('photoLensSelect'),roll=$('photoRoll'),sun=$('photoSunHour');if(lens)lens.value=String(photoLensMm);if(roll)roll.value=String(photoRollDegrees);if(sun&&Number.isFinite(photoSunHour))sun.value=String(photoSunHour);updatePhotoReadouts();showToast('PHOTO MODE · FREE CAMERA · DRIVING PHYSICS PAUSED');}
+ else{photoSunHour=null;photoRollDegrees=0;hud?.classList.remove('photo-mode');panel?.classList.add('hidden');button?.classList.remove('active');button?.setAttribute('aria-pressed','false');if(button)button.textContent='PHOTO MODE';camera.fov=photoOriginalFov;camera.rotation.z=0;camera.updateProjectionMatrix();cameraTransition=null;lastRaceCameraPose=null;Object.values(cameraControllers).forEach(controller=>controller.reset());showToast('PHOTO MODE OFF · RESUMING DRIVE');}
 }
+function updatePhotoReadouts(){const roll=$('photoRollValue'),sun=$('photoSunHourValue'),lens=$('photoLensValue');if(roll)roll.textContent=(photoRollDegrees>0?'+':'')+photoRollDegrees+'°';if(sun&&Number.isFinite(photoSunHour)){const h=Math.floor(photoSunHour)%24,minutes=Math.round((photoSunHour-h)*60);sun.textContent=String(h).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');}if(lens)lens.textContent=photoLensMm+' MM';}
+function setPhotoLens(value){photoLensMm=[24,35,50,85].includes(Number(value))?Number(value):35;if(camera){camera.fov=photoLensFov(photoLensMm);camera.updateProjectionMatrix();}updatePhotoReadouts();}
+function renderFrameForPhotoCapture(){if(pcGraphicsDevice&&pcComposerState?.render)pcComposerState.render(0);else renderer.render(scene,camera);}
+function capturePhoto(){if(!photoMode||!renderer?.domElement){showToast('PHOTO CAPTURE · CAMERA NOT READY');return;}try{renderFrameForPhotoCapture();const url=renderer.domElement.toDataURL('image/png'),link=document.createElement('a');link.href=url;link.download='macro-drift-photo-'+new Date().toISOString().replace(/[:.]/g,'-')+'.png';document.body.appendChild(link);link.click();link.remove();showToast('PHOTO SAVED · PNG');}catch(error){console.warn('MACRO DRIFT photo capture failed:',error);showToast('PHOTO CAPTURE FAILED · CHECK BROWSER GRAPHICS PERMISSIONS');}}
 function updatePhotoCamera(dt){
  const forward=new THREE.Vector3(Math.sin(photoYaw)*Math.cos(photoPitch),Math.sin(photoPitch),Math.cos(photoYaw)*Math.cos(photoPitch)),right=new THREE.Vector3(Math.cos(photoYaw),0,-Math.sin(photoYaw)),movement=new THREE.Vector3();
  if(photoMoveKeys.has('w'))movement.add(forward);if(photoMoveKeys.has('s'))movement.sub(forward);if(photoMoveKeys.has('d'))movement.add(right);if(photoMoveKeys.has('a'))movement.sub(right);if(photoMoveKeys.has('e'))movement.y+=1;if(photoMoveKeys.has('q'))movement.y-=1;
  if(movement.lengthSq()>0)camera.position.addScaledVector(movement.normalize(),photoSpeed*(photoMoveKeys.has('shift')?3:1)*dt);
- camera.lookAt(camera.position.clone().add(forward));if(camera.fov!==58){camera.fov=58;camera.updateProjectionMatrix();}
+ camera.lookAt(camera.position.clone().add(forward));camera.rotateZ(photoRollRadians(photoRollDegrees));const targetFov=photoLensFov(photoLensMm);if(Math.abs(camera.fov-targetFov)>.001){camera.fov=targetFov;camera.updateProjectionMatrix();}
 }
+
 function bindPhotoMode(){
  $('photoModeBtn')?.addEventListener('click',()=>setPhotoMode(!photoMode));const canvas=$('world');
+ $('photoLensSelect')?.addEventListener('change',event=>setPhotoLens(event.target.value));$('photoRoll')?.addEventListener('input',event=>{photoRollDegrees=THREE.MathUtils.clamp(Number(event.target.value)||0,-15,15);updatePhotoReadouts();});$('photoSunHour')?.addEventListener('input',event=>{const value=Number(event.target.value);if(Number.isFinite(value))photoSunHour=THREE.MathUtils.clamp(value,0,24);updatePhotoReadouts();});$('photoShutter')?.addEventListener('click',capturePhoto);$('photoRollReset')?.addEventListener('click',()=>{photoRollDegrees=0;const input=$('photoRoll');if(input)input.value='0';updatePhotoReadouts();});
  // Listen during document capture so HUD overlays cannot swallow drag-to-look input.
  // Interactive Photo Mode controls remain independently clickable.
  document.addEventListener('pointerdown',e=>{
