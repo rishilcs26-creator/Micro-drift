@@ -1,3 +1,9 @@
+## Speed-reactive wind audio loop
+
+- Replaces the per-launch one-shot looping wind source with one owned loop managed by `gameSfx.setWindLevel`. Its gain follows squared normalized vehicle speed and fades to zero while stopped, paused or in photo mode.
+- The loop is created lazily only after the SFX archive is loaded and speed exceeds a small threshold. Repeated updates reuse the same source; disposal and disable paths stop/fade the loop and disconnect its nodes.
+- This avoids stacking a new wind loop on every restart and keeps environmental wind separate from the procedural engine layer. Browser audio device and mix-level validation remain outstanding.
+
 ## Gamepad input and haptics integration
 
 - Adds browser Gamepad API polling with left-stick steering, analogue right/left trigger throttle and brake, low-speed reverse, handbrake and boost.
