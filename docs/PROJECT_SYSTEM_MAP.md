@@ -3353,3 +3353,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Further source tracing found a concrete transient sign conflict in the Build 323 integration: the engine already supplies an acceleration-derived braking load target, then the observer compares lagging suspension travel against a travel target derived from that same future load distribution. At brake onset, the front suspension has not yet compressed and the rear has not yet extended, so the residual can subtract load from the front and add it to the rear while the acceleration model is correctly transferring load forward.
 - Removed the observer from the production tyre-load path. The acceleration/aerodynamic load target again feeds the existing bounded suspension-load-transfer filter directly. The experimental observer module and its isolated unit tests remain available for later calibration, but no longer perturb live handling.
 - Added engine integration coverage for first-step braking load direction and transient suspension displacement. This corrects one demonstrated suspension/load-transfer fault; it does not by itself resolve the separate Build 317 yaw-model regression.
+
+
+## Build 393 — terrain-following alpine boulder fields
+
+- Added `src/openWorldMountainBoulderFields.js` for deterministic clustered boulder placement on exact rendered mountain triangle facets and their surface normals.
+- Rejects road safety envelopes, peak rock-clearance zones and slopes above the configured limit; enforces minimum spacing and a hard 190-boulder per-map cap.
+- Uses one shared low-poly dodecahedron geometry, destination mountain rock palette and deterministic per-instance tones. Instances are partitioned into 500 m regional cells and registered with the existing vegetation visibility system.
+- Added regression coverage for deterministic distribution, terrain alignment, road/peak clearance, slope limits, malformed settings and renderer integration.
+- The renderer seats boulder centres against the sampled surface. Close-range visual inspection and target-PC GPU/frame-time profiling remain outstanding.
