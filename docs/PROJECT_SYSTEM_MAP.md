@@ -1,3 +1,9 @@
+## HUD mode initialization and compact landscape layout
+
+- Applies the persisted initial game mode to the HUD root immediately after resolving the startup preference. This ensures the Photo Mode visibility rule is correct before a user changes modes.
+- Shows the Photo Mode entry only in open-world mode, moves its exit control to the top-right while active, keeps pause independently reachable, and hides the redundant race-camera pill during Photo Mode.
+- Hides the location label on short landscape viewports to prevent collisions with top-bar actions.
+
 ## Photo-mode camera studio
 
 - Adds 24/35/50/85 mm lens presets using a 36 mm full-frame horizontal sensor model and deriving vertical FOV from the active viewport aspect ratio.
