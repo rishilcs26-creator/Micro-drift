@@ -1,3 +1,11 @@
+## Gamepad input and haptics integration
+
+- Adds browser Gamepad API polling with left-stick steering, analogue right/left trigger throttle and brake, low-speed reverse, handbrake and boost.
+- Merges controller input into the existing keyboard/touch/joystick composition path. Pedal demands combine by maximum; the stronger steering demand wins; discrete controls are additive.
+- Start/pause and camera buttons use press-edge detection; shoulder buttons call the existing gear-shift path and are blocked during race countdown and photo mode.
+- Dual-rumble feedback is rate-limited and bounded, driven by drift slip, rough surface, boost and airborne state. Unsupported actuators fail safely; disconnect returns neutral input.
+- Adds deterministic tests for analogue values, reverse gating, press edges, disconnect and malformed values. Physical controller mapping, haptic support and latency remain unverified pending real-device testing.
+
 ## Post-map vehicle audio integration: distinct car voice profiles
 
 - Adds explicit audio signatures for the four selectable vehicle identities: outlaw, timeAttack, kei and jdm. Each profile selects its own firing-order harmonic cadence and turbo frequency range; unknown IDs safely fall back to the established outlaw profile.
