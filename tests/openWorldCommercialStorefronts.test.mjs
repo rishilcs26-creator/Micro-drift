@@ -45,4 +45,6 @@ test('renders each shop name on one outward-facing cached canvas plane inside it
  assert.match(main,/commercial-storefront-readable-sign-face/);
  assert.match(main,/signFace\.rotation\.y=storefront\.yaw\+Math\.PI\/2/);
  assert.match(main,/detailGroup\.add\(signFace\)/);
+ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ assert.match(html,/build-1270-readable-commercial-storefront-signage-1/);
 });
