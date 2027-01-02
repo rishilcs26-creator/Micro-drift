@@ -1502,3 +1502,30 @@ test('collision response leaves steering authority to tyre dynamics after contac
  for(let i=0;i<60;i++)state=car.step(1/60,{throttle:.7,reverse:true,steer:-.65},{colliders:{segments:[],circles:[]}});
  assert.ok(state.yaw<yawAtContact-.05,'driver steering should remain the source of post-contact yaw');
 });
+
+test('analogue drift ratio is clamped, retained and exposed in snapshots',()=>{
+ const car=new MacroDriftEngine();
+ let snap=car.step(1/60,{handbrake:true,driftRatio:1.8});
+ assert.equal(snap.driftRatio,1);
+ snap=car.step(1/60,{handbrake:true,driftRatio:-.4});
+ assert.equal(snap.driftRatio,0);
+ snap=car.step(1/60,{handbrake:true,driftRatio:.6});
+ assert.equal(snap.driftRatio,.6);
+});
+test('analogue drift grip changes continuously with drift ratio',()=>{
+ const low=new MacroDriftEngine(),high=new MacroDriftEngine();
+ low.reset();high.reset();
+ low.step(1/60,{handbrake:true,driftRatio:.15});
+ high.step(1/60,{handbrake:true,driftRatio:.9});
+ assert.ok(high.driftRatio>low.driftRatio);
+ assert.ok(high.driftRatio-low.driftRatio>.7);
+});
+test('traction control blend remains finite during drift exit',()=>{
+ const car=new MacroDriftEngine();
+ for(let i=0;i<30;i++)car.step(1/60,{throttle:1,steer:.8,handbrake:true,driftRatio:.7});
+ for(let i=0;i<60;i++){
+  const snap=car.step(1/60,{throttle:1,steer:.2,handbrake:false,driftRatio:0});
+  assert.ok(Number.isFinite(snap.tractionControlCut));
+  assert.ok(snap.tractionControlCut>=0&&snap.tractionControlCut<=1);
+ }
+});
