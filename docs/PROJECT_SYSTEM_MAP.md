@@ -1,3 +1,17 @@
+## HUD mode initialization and compact landscape layout
+
+- Applies the persisted initial game mode to the HUD root immediately after resolving the startup preference. This ensures the Photo Mode visibility rule is correct before a user changes modes.
+- Shows the Photo Mode entry only in open-world mode, moves its exit control to the top-right while active, keeps pause independently reachable, and hides the redundant race-camera pill during Photo Mode.
+- Hides the location label on short landscape viewports to prevent collisions with top-bar actions.
+
+## Photo-mode camera studio
+
+- Adds 24/35/50/85 mm lens presets using a 36 mm full-frame horizontal sensor model and deriving vertical FOV from the active viewport aspect ratio.
+- Adds controlled horizon roll and a PNG shutter. The shutter explicitly renders the current scene/camera immediately before export, avoiding reliance on a preserved WebGL drawing buffer and avoiding the permanent performance cost of `preserveDrawingBuffer`.
+- Adds a 0–24 sun-hour slider. During Photo Mode only, the open-world lighting clock is overridden through the existing map-specific day/night profile; exiting Photo Mode restores the live world clock.
+- Adds tested pure conversion helpers for lens field of view, bounded roll and sun-hour/elapsed-time round trips across map phase offsets. Photo roll resets on entry/exit and the default 68° driving-camera FOV is restored when Photo Mode closes.
+- Photo mode remains limited to open-world sessions and continues to pause driving physics. Image capture, visual composition and lighting quality need browser/PC visual validation.
+
 ## Analogue drift grip and traction-control recovery
 
 - Carries the existing right-side drift gesture's 0–1 analogue ratio into the physics engine instead of reducing it to a binary handbrake signal.
