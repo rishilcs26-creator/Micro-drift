@@ -2137,8 +2137,8 @@ function buildWorld() {
     });
     // Scattered alpine boulder fields add rocky transitions between meadow patches and high terrain.
     // Regional instance batches preserve visibility culling and avoid per-rock draw calls.
-    const boulderPlan=createMountainBoulderFieldPlan({terrain:mountainBelt.positions,peaks:mountainPlan.peaks,roads:trackData.roads,roadIndex:mountainRoadIndex,roadClearance:18,rockClearance:42,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+3907,boulderCount:mountainEcologyProfile.boulderCount??180,maxSlope:34,minSpacing:9});
-    const boulderGeometry=new THREE.DodecahedronGeometry(1,1),boulderMaterial=mat(mountainEcologyProfile.boulderRock??0x77766e,.98,0);
+    const boulderPlan=createMountainBoulderFieldPlan({terrain:mountainBelt.positions,peaks:mountainPlan.peaks,roads:trackData.roads,roadIndex:mountainRoadIndex,roadClearance:18,rockClearance:42,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+3907,boulderCount:190,maxSlope:34,minSpacing:9});
+    const boulderGeometry=new THREE.DodecahedronGeometry(1,1),boulderMaterial=mat(mountainProfile.rockColor,.98,0);
     const boulderCells=partitionOpenWorldInstances(boulderPlan.boulders,{cellSize:500});
     boulderCells.forEach(cell=>{
       const mesh=new THREE.InstancedMesh(boulderGeometry,boulderMaterial,cell.items.length);
