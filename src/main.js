@@ -3953,7 +3953,17 @@ float groundErosionShoulder = 1.0-smoothstep(0.055,0.17,abs(groundErosionField-0
   if(!activeWorldRuntimeBundle.ready)throw new Error('World runtime bundle failed destination readiness validation');
   worldBuildContext.set('runtime',activeWorldRuntimeBundle);
   activeWorldRuntimeBundle.activate({activateScene:stagedScene=>worldSceneScope.activate(stagedScene)});
-  activeWorldBuildContext=worldBuildContextRegistry.commit(function setPhotoMode(enabled){
+  activeWorldBuildContext=worldBuildContextRegistry.commit(worldBuildContext).current;
+  }
+
+function placeCarAt(x,z,yaw){
+  state.throttle=0;const s=engine.reset({x,z,yaw});
+  car.position.set(s.x,.08,s.z);car.rotation.set(0,s.yaw,0);
+  state.speed=0;state.yaw=s.yaw;state.rpm=s.rpm;state.gear=s.gear;state.charge=0;
+  state.brake=false;state.handbrake=false;state.reverse=false;state.drift=false;
+  state.boostRequested=false;state.boostActive=false;updateHud();
+}
+function setPhotoMode(enabled){
  if(enabled&&(!state.started||activeGameMode!=='openWorld')){showToast('PHOTO MODE · ENTER AN OPEN-WORLD MAP FIRST');return;}
  const entering=Boolean(enabled)&&!photoMode;
  if(entering){photoOriginalFov=camera.fov;photoLensMm=35;photoRollDegrees=0;const lighting=getWorldEnvironmentState('dayNightLighting'),environment=getActiveWorldResource('environment');photoSunHour=lighting?.profile?photoElapsedToHour(lighting.profile,environment?.elapsedSeconds??0):null;}
@@ -3973,10 +3983,7 @@ function updatePhotoCamera(dt){
  if(movement.lengthSq()>0)camera.position.addScaledVector(movement.normalize(),photoSpeed*(photoMoveKeys.has('shift')?3:1)*dt);
  camera.lookAt(camera.position.clone().add(forward));camera.rotateZ(photoRollRadians(photoRollDegrees));const targetFov=photoLensFov(photoLensMm);if(Math.abs(camera.fov-targetFov)>.001){camera.fov=targetFov;camera.updateProjectionMatrix();}
 }
-.has('d'))movement.add(right);if(photoMoveKeys.has('a'))movement.sub(right);if(photoMoveKeys.has('e'))movement.y+=1;if(photoMoveKeys.has('q'))movement.y-=1;
- if(movement.lengthSq()>0)camera.position.addScaledVector(movement.normalize(),photoSpeed*(photoMoveKeys.has('shift')?3:1)*dt);
- camera.lookAt(camera.position.clone().add(forward));if(camera.fov!==58){camera.fov=58;camera.updateProjectionMatrix();}
-}
+
 function bindPhotoMode(){
  $('photoModeBtn')?.addEventListener('click',()=>setPhotoMode(!photoMode));const canvas=$('world');
  $('photoLensSelect')?.addEventListener('change',event=>setPhotoLens(event.target.value));$('photoRoll')?.addEventListener('input',event=>{photoRollDegrees=THREE.MathUtils.clamp(Number(event.target.value)||0,-15,15);updatePhotoReadouts();});$('photoSunHour')?.addEventListener('input',event=>{const value=Number(event.target.value);if(Number.isFinite(value))photoSunHour=THREE.MathUtils.clamp(value,0,24);updatePhotoReadouts();});$('photoShutter')?.addEventListener('click',capturePhoto);$('photoRollReset')?.addEventListener('click',()=>{photoRollDegrees=0;const input=$('photoRoll');if(input)input.value='0';updatePhotoReadouts();});
