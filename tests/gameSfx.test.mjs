@@ -22,3 +22,12 @@ test('game SFX safely degrades when Web Audio is unavailable',async()=>{
  assert.equal(sfx.setVolume(1.4),1);
  sfx.dispose();
 });
+
+test('wind loop controls safely no-op when Web Audio is unavailable',async()=>{
+ const sfx=createGameSfx({AudioContextClass:null,fetchImpl:null});
+ assert.equal(await sfx.unlock(),false);
+ assert.doesNotThrow(()=>sfx.setWindLevel(1,true));
+ assert.doesNotThrow(()=>sfx.setWindLevel(0,false));
+ assert.doesNotThrow(()=>sfx.stopLoops());
+ sfx.dispose();
+});
