@@ -249,6 +249,7 @@ import { createOpenWorldMountainCliffColliders } from './openWorldMountainCliffC
 import { createOpenWorldRoadsideColliders } from './openWorldRoadsideCollision.js?v=build-481-roadside-infrastructure-collisions-2';
 import { createMountainEcologyPlan } from './openWorldMountainEcology.js?v=build-337-topographic-shelter-ecotones-1';
 import { createMountainMeadowPlan } from './openWorldMountainMeadows.js?v=mountain-road-meadow-clearance-1';
+import { createMountainScreePlan } from './openWorldMountainScree.js?v=build-394-alpine-scree-fans-1';
 import { createMountainStreamPlan, auditMountainStreamFlow } from './openWorldMountainStreams.js?v=mountain-road-stream-crossings-1';
 import { createMountainStreamCrossingPlan } from './openWorldMountainStreamCrossings.js?v=build-308-stone-arch-stream-crossings-1';
 import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=build-345-exact-stream-surface-runtime-1';
@@ -2113,6 +2114,19 @@ function buildWorld() {
       const mesh=new THREE.InstancedMesh(meadowFlowerGeometry,meadowFlowerMaterial,cell.items.length);mesh.name='open-world-mountain-wildflowers-'+cell.key;mesh.castShadow=false;mesh.receiveShadow=false;
       cell.items.forEach((plant,index)=>{meadowTransform.position.set(plant.x,plant.y+.24*plant.scale,plant.z);alignMeadowPlant(plant);meadowTransform.scale.set(plant.scale,plant.scale*.8,plant.scale);meadowTransform.updateMatrix();mesh.setMatrixAt(index,meadowTransform.matrix);});
       mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:1800});
+    });
+    // Loose talus fans soften transitions below exposed alpine rock faces.
+    // Small stones use exact terrain normals and regional culling; they never alter collision or vehicle physics.
+    const screePlan=createMountainScreePlan({terrain:mountainBelt.positions,peaks:mountainPlan.peaks,roads:trackData.roads,roadIndex:mountainRoadIndex,innerRadius:1350,outerRadius:3650,angularSegments:384,radialSegments:64,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+4703,count:420,roadClearance:20,rockClearance:34,minSlope:17,maxSlope:43});
+    const screeGeometry=new THREE.DodecahedronGeometry(1,0),screeMaterial=mat(mountainProfile.rockColor,.99,0),screeCells=partitionOpenWorldInstances(screePlan.stones,{cellSize:500}),screeColor=new THREE.Color();
+    screeCells.forEach(cell=>{
+      const mesh=new THREE.InstancedMesh(screeGeometry,screeMaterial,cell.items.length);mesh.name='open-world-mountain-scree-'+cell.key;mesh.castShadow=false;mesh.receiveShadow=true;
+      cell.items.forEach((stone,index)=>{
+        meadowNormal.set(stone.normalX,stone.normalY,stone.normalZ).normalize();meadowTransform.quaternion.setFromUnitVectors(meadowUp,meadowNormal);meadowTransform.rotateY(stone.rotation);
+        meadowTransform.position.set(stone.x,stone.y+stone.scaleY*.48,stone.z);meadowTransform.scale.set(stone.scaleX,stone.scaleY,stone.scaleZ);meadowTransform.updateMatrix();mesh.setMatrixAt(index,meadowTransform.matrix);
+        screeColor.set(mountainProfile.rockColor).multiplyScalar([.72,.86,1,1.12][stone.variant]);mesh.setColorAt(index,screeColor);
+      });
+      mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:2800});
     });
     const waterMaterialProfile=getOpenWorldWaterMaterialProfile(map.id);
     // Four narrow watercourses trace low corridors through the mountain terrain.
