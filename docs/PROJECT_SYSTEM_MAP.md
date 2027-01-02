@@ -1,3 +1,10 @@
+## Rear-view mirror traffic awareness
+
+- Replaces the single-rival-only mirror with a perspective road scene whose vanishing point shifts subtly with steering.
+- Projects every rival and the latest sampled ambient-traffic vehicle behind the player into mirror space, with depth-scaled silhouettes and distinct rival/traffic accents.
+- Adds a pure contact collector with bounds checks, yaw-relative lateral projection, range culling and deterministic ordering. Adds tests for multiple contacts, forward/out-of-range culling, yaw transforms and malformed samples.
+- Ambient traffic samples are retained on the existing traffic world resource for mirror rendering; this does not add new traffic simulation or collision work.
+
 ## Gamepad input and haptics integration
 
 - Adds browser Gamepad API polling with left-stick steering, analogue right/left trigger throttle and brake, low-speed reverse, handbrake and boost.
