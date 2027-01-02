@@ -1,3 +1,11 @@
+## Wheel pivot visual isolation — Build 1271
+
+- The live four-wheel rig gate now traverses every wheel pivot subtree and rejects any unexpected visible mesh that would rotate with the tyre.
+- The recovered wheel mesh is the only permitted tyre mesh; the intentionally visible heat-responsive-brake-ring is the sole named auxiliary-mesh exception.
+- Hidden procedural wheel parts and all descendants below hidden parents remain ignored, preserving the imported-GLB fallback and wheel recovery lifecycle.
+- Regression fixtures cover visible unwanted mesh rejection, the brake-ring exception and hidden subtree handling.
+- This is a fail-closed diagnostic safeguard, not proof that the four original GLBs have passed browser visual review or that the outstanding rotating-part issue is fully resolved.
+
 ## Commercial storefront wayfinding — Build 1270
 
 - Market buildings receive deterministic shop identities derived from their stable district IDs and local building index.

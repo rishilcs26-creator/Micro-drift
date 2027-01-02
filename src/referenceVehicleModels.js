@@ -2,7 +2,7 @@ import {inspectVehicleAsset,measureReferenceVehicleBounds} from './vehicleAssetD
 import {validateReferenceVehicleRuntime} from './vehicleRuntimeQuality.js';
 import {createVehicleFitDiagnostics} from './vehicleFitDiagnostics.js';
 import {segmentReferenceWheelNodes} from './vehicleWheelSegmentation.js?v=build-259-multi-island-wheel-recovery-1';
-import {validateReferenceVehicleWheelRig} from './vehicleWheelRuntimeValidation.js?v=build-242-live-wheel-rig-gate';
+import {validateReferenceVehicleWheelRig} from './vehicleWheelRuntimeValidation.js?v=build-1271-pivot-mesh-isolation';
 let loaderPromise=null;
 let mobileManifestPromise=null;
 export function resolveReferenceVehicleAssetUrl(vehicleId,mobileOptimized=false,moduleUrl=import.meta.url){

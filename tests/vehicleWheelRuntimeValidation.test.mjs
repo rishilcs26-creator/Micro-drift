@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {validateReferenceVehicleWheelRig} from '../src/vehicleWheelRuntimeValidation.js';
 class FakeVector3{constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}set(x,y,z){this.x=x;this.y=y;this.z=z;return this;}clone(){return new FakeVector3(this.x,this.y,this.z);}length(){return Math.hypot(this.x,this.y,this.z);}distanceTo(other){return Math.hypot(this.x-other.x,this.y-other.y,this.z-other.z);}toArray(){return [this.x,this.y,this.z];}}
 function makeRig({wheelMoves=true,bodyMoves=false,centerOffset=0,axisRatio=.48}={}){
- const pivot={rotation:{x:0},position:new FakeVector3(),getWorldPosition(target){return target.set(this.position.x,this.position.y,this.position.z);}};
+ const pivot={rotation:{x:0},position:new FakeVector3(),children:[],getWorldPosition(target){return target.set(this.position.x,this.position.y,this.position.z);}};
  const wheel={isMesh:true,parent:pivot,geometry:{boundingBox:{getCenter(target){return target.set(centerOffset,0,0);},getSize(target){return target.set(axisRatio*.25,.25,.25);}},getAttribute(){return {count:2,getX:()=>0,getY:i=>i?1:0,getZ:i=>i?0:1};}},localToWorld(point){if(!wheelMoves)return point.set(point.x+pivot.position.x,point.y+pivot.position.y,point.z+pivot.position.z);const c=Math.cos(pivot.rotation.x),s=Math.sin(pivot.rotation.x),y=point.y*c-point.z*s,z=point.y*s+point.z*c;return point.set(point.x+pivot.position.x,y+pivot.position.y,z+pivot.position.z);}};
+ pivot.children.push(wheel);
  const body={isMesh:true,geometry:{},matrixWorld:{elements:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}};
  const model={traverse(callback){callback(body);},updateMatrixWorld(){}};
  const chassis={getObjectByName(name){return name==='frontLeftWheelNode'?wheel:null;},updateMatrixWorld(){if(bodyMoves)body.matrixWorld.elements[12]=pivot.rotation.x;}};
@@ -35,4 +36,24 @@ test('live wheel-rig gate rejects distinct wheel meshes that share one rotating 
  const result=validateReferenceVehicleWheelRig(rig.model,rig.chassis,{THREE,wheelNodeNames:['frontLeftWheelNode','frontRightWheelNode']});
  assert.equal(result.valid,false);
  assert.ok(result.failures.includes('frontRightWheelNode:shared-wheel-pivot'));
+});
+
+test('live wheel-rig gate rejects extra visible meshes attached to a rotating wheel pivot',()=>{
+ const rig=makeRig();
+ rig.pivot.children.push({name:'unrelated-fender-fragment',isMesh:true,visible:true,children:[]});
+ const result=validateReferenceVehicleWheelRig(rig.model,rig.chassis,{THREE,wheelNodeNames});
+ assert.equal(result.valid,false);
+ assert.ok(result.failures.some(reason=>reason.includes('unexpected-visible-pivot-meshes:unrelated-fender-fragment')));
+});
+test('live wheel-rig gate allows the intentional brake heat ring on a wheel pivot',()=>{
+ const rig=makeRig();
+ rig.pivot.children.push({name:'heat-responsive-brake-ring',isMesh:true,visible:true,children:[]});
+ const result=validateReferenceVehicleWheelRig(rig.model,rig.chassis,{THREE,wheelNodeNames});
+ assert.equal(result.valid,true,result.failures.join(','));
+});
+test('live wheel-rig gate ignores hidden pivot meshes and descendants',()=>{
+ const rig=makeRig();
+ rig.pivot.children.push({name:'hidden-procedural-wheel',isMesh:true,visible:false,children:[{name:'hidden-detail',isMesh:true,visible:true,children:[]}]});
+ const result=validateReferenceVehicleWheelRig(rig.model,rig.chassis,{THREE,wheelNodeNames});
+ assert.equal(result.valid,true,result.failures.join(','));
 });
