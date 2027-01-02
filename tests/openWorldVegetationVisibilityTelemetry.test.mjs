@@ -30,6 +30,7 @@ test('visibility telemetry detects missing meshes, invalid fades and visibility 
  ],cursor:0,lastUpdate:{processed:3,wallTimeDeferredCount:0}});
  assert.equal(snapshot.missingDetailMeshCount,1);
  assert.equal(snapshot.invalidDetailFadeCount,1);
+ // Invalid fade values are counted separately; a finite positive fade still agrees with proxy visibility.
  assert.equal(snapshot.visibilityStateMismatchCount,2);
  assert.equal(snapshot.lastSweepComplete,true);
 });
