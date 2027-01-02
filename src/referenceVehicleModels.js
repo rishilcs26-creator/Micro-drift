@@ -266,6 +266,7 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
  car.userData.referenceModelToken=Symbol('superseded');
  disposeReferenceVehicleModel(car);
  let model=null;
+ let wheelRecoveryState=null;
  const token=Symbol(vehicleId);car.userData.referenceModelToken=token;
  car.userData.referenceModelStatus={state:'loading',vehicleId,src:modelSrc};
  try{
@@ -299,16 +300,16 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   const requestedLoadMode=getReferenceVehicleLoadMode(enableWheelSegmentation&&(!mobileOptimized||mobileGeometryOptimized),mobileLodActive,entry.wheelIsolationVerified===true);
   let attemptedWheelRecovery;
   if(requestedLoadMode.startsWith('articulated-')){
-   const recoveryState=captureWheelRecoveryState(model,chassis);
+   wheelRecoveryState=captureWheelRecoveryState(model,chassis);
    try{
     attemptedWheelRecovery=segmentReferenceWheelNodes(model,chassis,{THREE:THREE_NS,rotationY:entry.rotationY||0,wheelCenters:entry.wheelCenters,wheelEnvelope:entry.wheelEnvelope});
     if(attemptedWheelRecovery.loaded){
      const runtimeValidation=validateReferenceVehicleWheelRig(model,chassis,{THREE:THREE_NS,wheelNodeNames:attemptedWheelRecovery.wheelNodeNames});
      attemptedWheelRecovery={...attemptedWheelRecovery,runtimeValidation};
-     if(!runtimeValidation.valid){restoreWheelRecoveryState(model,chassis,recoveryState);attemptedWheelRecovery={...attemptedWheelRecovery,loaded:false,reason:'runtime-wheel-pivot-validation-failed',detail:runtimeValidation.failures.join('; ')};}
-    }else restoreWheelRecoveryState(model,chassis,recoveryState);
+     if(!runtimeValidation.valid){restoreWheelRecoveryState(model,chassis,wheelRecoveryState);attemptedWheelRecovery={...attemptedWheelRecovery,loaded:false,reason:'runtime-wheel-pivot-validation-failed',detail:runtimeValidation.failures.join('; ')};}
+    }else restoreWheelRecoveryState(model,chassis,wheelRecoveryState);
    }catch(error){
-    restoreWheelRecoveryState(model,chassis,recoveryState);
+    restoreWheelRecoveryState(model,chassis,wheelRecoveryState);
     attemptedWheelRecovery={loaded:false,reason:'wheel-recovery-exception',detail:String(error?.stack||error?.message||error)};
    }
   }else{
@@ -353,15 +354,34 @@ export async function loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheel
   car.userData.referenceFallbackVisibility=fallbackVisibility;
   return {loaded:true,vehicleId,src:modelSrc,dimensions:fit.dimensions,diagnostics,wheelRecovery,wheelRuntimeValidation:attemptedWheelRecovery?.runtimeValidation||null};
  }catch(error){
+  // Restore any partially recovered wheel geometry before disposing a failed LOD.
+  if(model&&wheelRecoveryState)restoreWheelRecoveryState(model,chassis,wheelRecoveryState);
   // The imported GLB is normally attached to the bodywork group, not the
   // chassis root. Remove it from its actual parent on every failure path.
   if(model?.parent)model.parent.remove(model);
   if(model)disposeModelTree(model);
-  if(car.userData.referenceModelToken===token){
-   car.userData.referenceModelError=String(error?.stack||error?.message||error);
-   car.userData.referenceModelStatus={state:'failed',vehicleId,src:modelSrc,reason:'unavailable',detail:car.userData.referenceModelError};
+  const failureDetail=String(error?.stack||error?.message||error);
+  // A mobile LOD can be fetchable and parseable yet still fail the runtime
+  // geometry/dimension gate. Retry the pinned original GLB before exposing
+  // the procedural default car; never let an optional LOD failure hide a car.
+  if(mobileOptimized&&mobileLodActive&&modelSrc!==resolveReferenceVehicleAssetUrl(vehicleId,false)){
+   const fallback=await loadReferenceVehicleModel(car,vehicleId,{THREE,enableWheelSegmentation,mobileOptimized:false});
+   if(fallback.loaded){
+    car.userData.referenceModelFallbackReason='mobile-lod-rejected: '+failureDetail;
+    car.userData.referenceModelStatus={...car.userData.referenceModelStatus,mobileLodFallback:true,mobileLodFailure:failureDetail};
+    return {...fallback,mobileLodFallback:true,mobileLodFailure:failureDetail};
+   }
+   const combinedError='Mobile LOD failed: '+failureDetail+'; original GLB retry failed: '+String(fallback.error||fallback.reason);
+   if(car.userData.referenceModelToken!==token)return fallback;
+   car.userData.referenceModelError=combinedError;
+   car.userData.referenceModelStatus={state:'failed',vehicleId,src:modelSrc,reason:'mobile-and-original-unavailable',detail:combinedError};
+   return {loaded:false,reason:'unavailable',src:modelSrc,error:combinedError};
   }
-  return {loaded:false,reason:'unavailable',src:modelSrc,error:String(error?.stack||error?.message||error)};
+  if(car.userData.referenceModelToken===token){
+   car.userData.referenceModelError=failureDetail;
+   car.userData.referenceModelStatus={state:'failed',vehicleId,src:modelSrc,reason:'unavailable',detail:failureDetail};
+  }
+  return {loaded:false,reason:'unavailable',src:modelSrc,error:failureDetail};
  }
 }
 export function clearReferenceVehicleModelCache(){cache.clear();loaderPromise=null;}
