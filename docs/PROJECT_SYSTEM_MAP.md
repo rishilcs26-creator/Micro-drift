@@ -3,7 +3,8 @@
 - Adds one distinct, road-facing civic landmark to each of the eight outer settlement pockets: service-depot canopy/sign, clocktower, garden pergola and stunt gateway, repeated according to the existing district identity.
 - Landmark components are generated deterministically from settlement IDs and positions, oriented toward the regional centre/feeder-road approach, and terrain-sampled individually at render time.
 - The complete plan is capped at eight landmarks and uses static box scenery with shared materials; it adds no collision bodies, traffic actors, lights or per-frame simulation.
-- Regression coverage checks deterministic plans, all four distinct landmark families, finite terrain-aligned component transforms, hard caps and runtime wiring. Close-range target-PC visual review and GPU profiling remain outstanding.
+- Each landmark now carries one high-contrast, readable district plaque generated from a cached CanvasTexture per landmark family. The sign face names the settlement identity and uses a restrained amber border for legibility at approach distance.
+- Regression coverage checks deterministic plans, all four distinct landmark families, one plaque per settlement, finite terrain-aligned component transforms, hard caps and canvas-text runtime wiring. Close-range target-PC visual review and GPU profiling remain outstanding.
 
 ## Rear-view mirror closing-traffic awareness
 
