@@ -15,7 +15,7 @@ import {createV8EngineAudio} from './v8EngineAudio.js?v=vehicle-audio-profiles-1
 import {createGamepadController} from './gamepadControls.js?v=gamepad-haptics-2';
 import {photoLensFov,photoRollRadians,photoHourToElapsed,photoElapsedToHour} from './photoModeControls.js?v=photo-mode-pro-camera-1';
 import {collectRearMirrorContacts} from './rearMirror.js?v=rear-mirror-contacts-1';
-import {createGameSfx} from './gameSfx.js?v=user-sfx-pack-1';
+import {createGameSfx} from './gameSfx.js?v=wind-loop-lifecycle-2';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {runNonCriticalFrameTask} from './frameTaskGuard.js?v=weather-frame-fault-isolation-1';
