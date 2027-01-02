@@ -23,5 +23,5 @@ export function samplePCAtmosphereGrade({sunHeight=0,rainIntensity=0,mistIntensi
  const nightFog=0x17283b,dayFog=0x74828a,dawnFog=0xb58a70;
  const fogColor=mixHex(mixHex(nightFog,dayFog,daylight),dawnFog,golden*.42);
  return Object.freeze({exposure,fogColor,daylight,goldenHour:golden,night,weatherVeil,
-  fogDensityScale:1+weatherVeil*.72,contrast:1+daylight*.025-weatherVeil*.035});
+  fogDensityScale:1+weatherVeil*.72,fogTintStrength:golden*.24,contrast:1+daylight*.025-weatherVeil*.035});
 }

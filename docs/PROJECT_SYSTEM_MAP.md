@@ -1,3 +1,11 @@
+## Apply golden-hour atmospheric fog tint — Build 1274
+
+- Connects the previously calculated PC atmospheric golden-hour fog colour to the live scene fog, so the sunrise/sunset grade now affects both exposure and actual atmospheric colour.
+- Applies a restrained blend controlled by the symmetric horizon-strength signal; noon and deep night use zero tint. Existing day/night and weather fog colour are calculated first, then receive the small golden-hour contribution.
+- Reuses one Three.js colour scratch object per world scene, resets it with the other world-environment state and avoids allocating a new colour every frame.
+- Extends regression coverage for symmetric tint strength, neutral noon/midnight and the blend upper bound. Existing mobile fog path and PC fog-range calculations remain unchanged.
+- Visual review across map biomes, weather and target PC graphics tiers remains outstanding.
+
 ## Symmetric sunrise and sunset atmospheric grading — Build 1273
 
 - Corrects the separate PC atmospheric fog/exposure grade to use the same bounded solar-elevation horizon model as Build 1272.
