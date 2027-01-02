@@ -3380,3 +3380,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Renderer batches all patches into one vertex-coloured, double-sided static mesh with terrain-conforming heights; no per-bar draw calls, collision changes, stream-flow changes or vehicle-physics changes.
 - Added regression coverage for deterministic placement, exact terrain conformity, cap/input validation, road clearance and renderer integration.
 - Close-range visual inspection and target-PC GPU/frame-time profiling remain outstanding.
+
+
+## Build 396 — mountain stream-margin driftwood
+
+- Added `src/openWorldMountainStreamDriftwood.js` for deterministic, flow-aligned fallen logs along routed mountain stream margins.
+- Each log samples the exact continuous mountain-belt terrain at its centre and both ends, derives a terrain-following pitch, and rejects steep banks or excessive end-to-end height changes.
+- The full log centreline is checked against the shared road safety envelope. Placements are bounded to 32 per map and remain static scenery with no collision or vehicle-physics changes.
+- Integrated low-poly cylinder instances into 500 m regional visibility batches, retaining a small number of draw calls and the existing distance-based scenery scheduler.
+- Added regression coverage for deterministic placement, terrain sampling, slope/height limits, road clearance, input validation and renderer integration. Close-range visual inspection and target-PC GPU/frame-time profiling remain outstanding.
