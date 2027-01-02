@@ -248,11 +248,12 @@ test('Build 614 invalidates browser module caches for the vehicle resource and r
  assert.match(source,/build-612-per-instance-glb-resource-ownership-1&build-251-gltf-scene-extraction-1/);
  assert.match(html,/build-613-vehicle-runtime-diagnostics-1/);
  assert.match(html,/build-614-entry-cache-refresh-1/);
+ assert.match(html,/build-1282-four-wheel-count-gate-1/);
 });
 
 test('player vehicle loader import uses the live wheel gate cache-busting URL',()=>{
  const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- assert.ok(source.includes("referenceVehicleModels.js?v=build-244-vehicle-fetch-diagnostics-1&build-603-procedural-launch-fallback-1&build-603-vehicle-runtime-diagnostics-1&build-611-device-aware-vehicle-reload-1&build-246-visible-glb-guard-1&build-612-per-instance-glb-resource-ownership-1&build-251-gltf-scene-extraction-1"));
+ assert.ok(source.includes("referenceVehicleModels.js?v=build-244-vehicle-fetch-diagnostics-1&build-603-procedural-launch-fallback-1&build-603-vehicle-runtime-diagnostics-1&build-611-device-aware-vehicle-reload-1&build-246-visible-glb-guard-1&build-612-per-instance-glb-resource-ownership-1&build-251-gltf-scene-extraction-1&build-258-actual-asset-tier-1&build-260-wheel-cache-integration-1&build-1271-pivot-mesh-isolation-1&build-1280-mobile-lod-original-fallback-1&build-1282-four-wheel-count-gate-1"));
  assert.ok(!source.includes("referenceVehicleModels.js?v=build-224-original-glb-cache-bust-1"));
 });
 

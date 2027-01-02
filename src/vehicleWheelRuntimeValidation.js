@@ -2,10 +2,13 @@ const DEFAULT_WHEEL_NODES=['frontLeftWheelNode','frontRightWheelNode','rearLeftW
 const finite=value=>Number.isFinite(value);
 function matrixElements(node){return Array.from(node?.matrixWorld?.elements||[]);}
 function matrixDrift(before,after){if(before.length!==16||after.length!==16)return Infinity;let max=0;for(let i=0;i<16;i++)max=Math.max(max,Math.abs(before[i]-after[i]));return max;}
-export function validateReferenceVehicleWheelRig(model,chassis,{THREE,wheelNodeNames=DEFAULT_WHEEL_NODES,spinRadians=.37,centerTolerance=.01,minSpinDistance=.005,pivotTolerance=1e-6,bodyMatrixTolerance=1e-7,maxAxisRatio=.9}={}){
+export function validateReferenceVehicleWheelRig(model,chassis,{THREE,wheelNodeNames=DEFAULT_WHEEL_NODES,expectedWheelCount=4,spinRadians=.37,centerTolerance=.01,minSpinDistance=.005,pivotTolerance=1e-6,bodyMatrixTolerance=1e-7,maxAxisRatio=.9}={}){
  const failures=[],wheels=[];
  const seenWheelNames=new Set(),seenWheelNodes=new Set(),seenPivots=new Set();
- if(!THREE?.Vector3||!model?.traverse||!chassis?.updateMatrixWorld||!Array.isArray(wheelNodeNames)||!wheelNodeNames.length||!finite(spinRadians)||spinRadians<=0)return {valid:false,failures:['invalid-runtime-validation-input'],wheels:[],bodyMeshCount:0};
+ if(!THREE?.Vector3||!model?.traverse||!chassis?.updateMatrixWorld||!Array.isArray(wheelNodeNames)||!wheelNodeNames.length||!Number.isInteger(expectedWheelCount)||expectedWheelCount<1||!finite(spinRadians)||spinRadians<=0)return {valid:false,failures:['invalid-runtime-validation-input'],wheels:[],bodyMeshCount:0};
+ // Production articulation is a four-corner system. Reject partial or duplicate-sized
+ // recovery results before mutating any pivot; a three-wheel rig must stay static.
+ if(wheelNodeNames.length!==expectedWheelCount)return Object.freeze({valid:false,failures:Object.freeze([`expected-${expectedWheelCount}-wheel-nodes`]),wheels:Object.freeze([]),bodyMeshCount:0});
  try{model.updateMatrixWorld?.(true);chassis.updateMatrixWorld(true);}catch{return {valid:false,failures:['scene-matrix-update-failed'],wheels:[],bodyMeshCount:0};}
  const bodyMeshes=[];model.traverse(node=>{if(node?.isMesh&&node.geometry)bodyMeshes.push(node);});
  if(!bodyMeshes.length)failures.push('body-mesh-missing');
