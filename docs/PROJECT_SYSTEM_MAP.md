@@ -1,3 +1,11 @@
+## Photo-mode camera studio
+
+- Adds 24/35/50/85 mm lens presets using a 36 mm full-frame horizontal sensor model, converting focal length into perspective-camera field of view.
+- Adds controlled horizon roll and a PNG shutter that captures the current renderer canvas.
+- Adds a 0–24 sun-hour slider. During Photo Mode only, the open-world lighting clock is overridden through the existing map-specific day/night profile; exiting Photo Mode restores the live world clock.
+- Adds tested pure conversion helpers for lens field of view and sun-hour/elapsed-time round trips across map phase offsets.
+- Photo mode remains limited to open-world sessions and continues to pause driving physics. Image capture, visual composition and lighting quality need browser/PC visual validation.
+
 ## Rear-view mirror traffic awareness
 
 - Replaces the single-rival-only mirror with a perspective road scene whose vanishing point shifts subtly with steering.
