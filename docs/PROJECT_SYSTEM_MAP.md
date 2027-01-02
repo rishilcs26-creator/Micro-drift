@@ -3346,3 +3346,12 @@ The generator scans all `src/`, `tests/`, `scripts/`, `docs/` and workflow files
 - Further source tracing found a concrete transient sign conflict in the Build 323 integration: the engine already supplies an acceleration-derived braking load target, then the observer compares lagging suspension travel against a travel target derived from that same future load distribution. At brake onset, the front suspension has not yet compressed and the rear has not yet extended, so the residual can subtract load from the front and add it to the rear while the acceleration model is correctly transferring load forward.
 - Removed the observer from the production tyre-load path. The acceleration/aerodynamic load target again feeds the existing bounded suspension-load-transfer filter directly. The experimental observer module and its isolated unit tests remain available for later calibration, but no longer perturb live handling.
 - Added engine integration coverage for first-step braking load direction and transient suspension displacement. This corrects one demonstrated suspension/load-transfer fault; it does not by itself resolve the separate Build 317 yaw-model regression.
+
+
+## Build 394 — terrain-following alpine scree fans
+
+- Added `src/openWorldMountainScree.js`, a deterministic talus/scree fan planner sampling the exact rendered continuous mountain-belt triangles and their normals.
+- Fan candidates are distributed downslope from valid mountain peaks, filtered by slope band, radial bounds, road safety envelopes and exposed-peak clearance. The planner validates terrain grids, road descriptors and count/range settings, and returns immutable placements.
+- Integrated up to 420 small faceted stones per map into 500 m regional instance cells using the existing vegetation visibility scheduler. The renderer applies destination rock coloration and normal-aligned transforms; no collision, terrain deformation, hydraulic simulation or vehicle-physics changes are introduced.
+- Added regression tests for deterministic seeding, finite dimensions and unit normals, malformed inputs, road/peak clearance, and renderer integration.
+- Visual close-range inspection and target-PC GPU/frame-time profiling remain outstanding; the instancing design limits draw-call growth to populated regional cells.
