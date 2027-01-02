@@ -14,7 +14,7 @@ const PROFILES=Object.freeze({
  */
 export function samplePCCinematicLighting({profile='high',sunHeight=0,rainIntensity=0,mistIntensity=0,sunColor=0xffdfad,fillColor=0xb9d0e3}={}){
  const tier=PROFILES[profile]||PROFILES.high;
- const elevation=Number.isFinite(sunHeight)?clamp(sunHeight,-1,1):0;
+ const elevation=Number.isFinite(sunHeight)?clamp(sunHeight,-1,1):1;
  const rain=Number.isFinite(rainIntensity)?clamp(rainIntensity):0;
  const mist=Number.isFinite(mistIntensity)?clamp(mistIntensity):0;
  // Solar elevation is symmetric around the horizon: both sunrise and sunset receive warmth.
