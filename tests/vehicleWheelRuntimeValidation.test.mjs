@@ -12,7 +12,7 @@ function makeRig({wheelMoves=true,bodyMoves=false,centerOffset=0,axisRatio=.48}=
  return {model,chassis,pivot,wheel,body};
 }
 const THREE={Vector3:FakeVector3},wheelNodeNames=['frontLeftWheelNode'];
-const validate=(model,chassis,options={})=>validateReferenceVehicleWheelRig(model,chassis,{expectedWheelCount:1,...options});
+const validate=(model,chassis,options={})=>validateReferenceVehicleWheelRig(model,chassis,{expectedWheelCount:options.wheelNodeNames?.length??1,...options});
 test('live wheel-rig gate verifies centred geometry, local-X spin, stable pivot and unchanged chassis',()=>{const rig=makeRig(),result=validate(rig.model,rig.chassis,{THREE,wheelNodeNames});assert.equal(result.valid,true,result.failures.join(','));assert.equal(result.wheels.length,1);assert.ok(result.wheels[0].spinDistance>.005);assert.equal(result.wheels[0].pivotDrift,0);assert.equal(result.wheels[0].bodyMatrixDrift,0);});
 test('production wheel-rig gate rejects partial or oversized wheel sets before articulation',()=>{
  const rig=makeRig();
@@ -25,8 +25,8 @@ test('production wheel-rig gate rejects partial or oversized wheel sets before a
 });
 
 test('live wheel-rig gate rejects geometry that is not centred on its pivot',()=>{const rig=makeRig({centerOffset:.08}),result=validate(rig.model,rig.chassis,{THREE,wheelNodeNames});assert.equal(result.valid,false);assert.ok(result.failures.includes('frontLeftWheelNode:wheel-geometry-not-centred'));});
-test('live wheel-rig gate rejects wheels that do not spin or that move the chassis',()=>{const stalled=makeRig({wheelMoves:false}),stalledResult=validateReferenceVehicleWheelRig(stalled.model,stalled.chassis,{THREE,wheelNodeNames});assert.ok(stalledResult.failures.includes('frontLeftWheelNode:wheel-geometry-did-not-spin'));const body=makeRig({bodyMoves:true}),bodyResult=validateReferenceVehicleWheelRig(body.model,body.chassis,{THREE,wheelNodeNames});assert.ok(bodyResult.failures.includes('frontLeftWheelNode:chassis-mesh-moved-during-wheel-spin'));});
-test('live wheel-rig gate rejects a misaligned local-X spin axis and missing wheels',()=>{const misaligned=makeRig({axisRatio:1.2}),badAxis=validateReferenceVehicleWheelRig(misaligned.model,misaligned.chassis,{THREE,wheelNodeNames});assert.ok(badAxis.failures.includes('frontLeftWheelNode:wheel-spin-axis-not-local-x'));const missing=validateReferenceVehicleWheelRig(misaligned.model,misaligned.chassis,{THREE,wheelNodeNames:['missingWheelNode']});assert.ok(missing.failures.includes('missingWheelNode:wheel-or-pivot-missing'));});
+test('live wheel-rig gate rejects wheels that do not spin or that move the chassis',()=>{const stalled=makeRig({wheelMoves:false}),stalledResult=validate(stalled.model,stalled.chassis,{THREE,wheelNodeNames});assert.ok(stalledResult.failures.includes('frontLeftWheelNode:wheel-geometry-did-not-spin'));const body=makeRig({bodyMoves:true}),bodyResult=validate(body.model,body.chassis,{THREE,wheelNodeNames});assert.ok(bodyResult.failures.includes('frontLeftWheelNode:chassis-mesh-moved-during-wheel-spin'));});
+test('live wheel-rig gate rejects a misaligned local-X spin axis and missing wheels',()=>{const misaligned=makeRig({axisRatio:1.2}),badAxis=validate(misaligned.model,misaligned.chassis,{THREE,wheelNodeNames});assert.ok(badAxis.failures.includes('frontLeftWheelNode:wheel-spin-axis-not-local-x'));const missing=validate(misaligned.model,misaligned.chassis,{THREE,wheelNodeNames:['missingWheelNode']});assert.ok(missing.failures.includes('missingWheelNode:wheel-or-pivot-missing'));});
 
 
 test('live wheel-rig gate rejects duplicate wheel node names and node references',()=>{
