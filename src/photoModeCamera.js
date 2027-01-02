@@ -16,3 +16,7 @@ export function photoElapsedSecondsToHour(elapsedSeconds,{phaseOffset=0,cycleSec
  const offset=Number.isFinite(Number(phaseOffset))?Number(phaseOffset):0;
  return (((.25+elapsed/cycle+offset)%1+1)%1)*24;
 }
+
+export function clampPhotoRollDegrees(value){
+ return clamp(Number.isFinite(Number(value))?Number(value):0,-15,15);
+}
