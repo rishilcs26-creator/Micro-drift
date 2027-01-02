@@ -125,6 +125,7 @@ import { getOpenWorldRoadMaterialProfile } from './openWorldRoadMaterialProfile.
 import { createOpenWorldSceneryColliders } from './openWorldSceneryCollision.js?v=build-491-scenery-collision-integration-1&build-490-foundation-clearance-1';
 import { createOpenWorldWeatherProfile, sampleOpenWorldWeather } from './openWorldWeather.js?v=weather-gust-fronts-2';
 import { createOpenWorldRainImpactState, stepOpenWorldRainImpacts } from './openWorldRainImpacts.js?v=rain-impact-splashes-1';
+import { createOpenWorldOuterSettlementLandmarkPlan } from './openWorldOuterSettlementLandmarks.js?v=outer-settlement-landmark-identity-1';
 import { sampleOpenWorldFoliageWind } from './openWorldFoliage.js?v=wind-responsive-foliage-1';
 import { sampleOpenWorldWindDynamics } from './openWorldWindDynamics.js?v=dynamic-wind-gusts-2';
 import { createOpenWorldMistPlan, sampleOpenWorldMistField, sampleOpenWorldMistOpacity } from './openWorldMist.js?v=low-lying-mist-1';
@@ -2832,6 +2833,24 @@ function buildWorld() {
     getOpenWorldRuntimeState().propertyDrivewayReport={
       drivewayCount:propertyDrivewayPlan.drivewayCount,segmentCount:propertyDrivewayPlan.segmentCount,
       truncated:propertyDrivewayPlan.truncated
+    };
+
+    // Distinct civic landmarks make the eight remote settlement pockets individually recognisable.
+    // Components are bounded static boxes, aligned to the settlement's feeder-road approach and sampled against live terrain.
+    const outerSettlementLandmarkPlan=createOpenWorldOuterSettlementLandmarkPlan(openWorldLayout.outerSettlements||[]);
+    const outerSettlementLandmarkMaterials=new Map();
+    for(const landmarkPart of outerSettlementLandmarkPlan.components){
+      const ground=sampleOpenWorldGroundHeight(landmarkPart.x,landmarkPart.z);
+      const baseY=Number.isFinite(ground)?ground:0;
+      const key=landmarkPart.color;
+      let material=outerSettlementLandmarkMaterials.get(key);
+      if(!material){material=mat(key,landmarkPart.role==='metal'?.48:.78,landmarkPart.role==='metal'?.62:.08);outerSettlementLandmarkMaterials.set(key,material);}
+      addBox(scene,landmarkPart.width,landmarkPart.height,landmarkPart.length,material,
+        landmarkPart.x,baseY+landmarkPart.yOffset,landmarkPart.z,0,landmarkPart.yaw,0);
+    }
+    getOpenWorldRuntimeState().outerSettlementLandmarkReport={
+      landmarkCount:outerSettlementLandmarkPlan.landmarkCount,
+      componentCount:outerSettlementLandmarkPlan.componentCount
     };
 
     // Settlement pavements and zebra crossings extend the eight outer street fabrics.
