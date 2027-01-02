@@ -421,6 +421,8 @@ const keys=new Set();
 const photoMoveKeys=new Set();
 const cameraControllers={chase:new DynamicChaseCamera(),cockpit:new CockpitPOVCamera(),cinematic:new AdaptiveCinematicDirector(),action:new AdaptiveActionDirector()};
 let activeGameMode=playerPreferences.gameMode||'openWorld';
+// Apply the persisted starting mode before the first HUD frame; setGameMode only runs on a later switch.
+document.getElementById('hud')?.classList.toggle('open-world-mode',activeGameMode==='openWorld');
 const HUD_OPTION_DEFAULTS=Object.freeze({raceHeader:false,trackMap:false,rearMirror:false,telemetry:false,driftCallout:false,carSwitcher:false,instructions:false,speedMeta:false,gearMode:false,reverse:false});
 let hudOptions={...HUD_OPTION_DEFAULTS};
 try{const saved=JSON.parse(localStorage.getItem('macro-drift.hud-options.v1')||'{}');for(const key of Object.keys(HUD_OPTION_DEFAULTS))if(typeof saved[key]==='boolean')hudOptions[key]=saved[key];}catch{}
