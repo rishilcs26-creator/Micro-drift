@@ -30,3 +30,21 @@ test('runtime integrates storefront glazing, signage and masonry piers',async()=
  assert.match(main,/storefrontGlass/);assert.match(main,/storefrontSign/);
  assert.match(main,/storefrontPier/);
 });
+
+test('assigns stable, readable shop identities without changing storefront geometry',()=>{
+ const first=createOpenWorldCommercialStorefrontPlan(buildings),second=createOpenWorldCommercialStorefrontPlan(buildings);
+ assert.deepEqual(first.storefronts.map(item=>item.signText),second.storefronts.map(item=>item.signText));
+ assert.ok(first.storefronts.every(item=>typeof item.signText==='string'&&item.signText.length>=5&&item.signText.length<=24));
+ assert.ok(first.storefronts.every(item=>item.buildingId));
+});
+test('renders each shop name on one outward-facing cached canvas plane inside its LOD detail group',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/storefrontSignMaterials=new Map\(\)/);
+ assert.match(main,/new THREE\.CanvasTexture\(signCanvas\)/);
+ assert.match(main,/commercial-storefront-readable-sign-face/);
+ assert.match(main,/signFace\.rotation\.y=storefront\.yaw\+Math\.PI\/2/);
+ assert.match(main,/detailGroup\.add\(signFace\)/);
+ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ assert.match(html,/build-1270-readable-commercial-storefront-signage-1/);
+});

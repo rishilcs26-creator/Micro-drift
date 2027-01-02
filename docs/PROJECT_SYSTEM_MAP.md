@@ -1,3 +1,11 @@
+## Commercial storefront wayfinding — Build 1270
+
+- Market buildings receive deterministic shop identities derived from their stable district IDs and local building index.
+- Each existing storefront fascia now carries one readable CanvasTexture sign face, oriented toward the building approach and rendered inside its existing 500 m detailed-architecture LOD group.
+- Sign materials are cached by label and reused; the backing fascia, glazing, awnings, building collision, far silhouette proxy and visibility hysteresis remain unchanged.
+- The sign faces add no lights, collision bodies, per-frame simulation or additional world actors.
+- Regression coverage checks deterministic labels, bounded text, outward-facing plane orientation, detail-group ownership and the entrypoint cache token. Close-range browser/target-PC legibility review remains outstanding.
+
 ## Outer settlement landmark identity
 
 - Adds one distinct, road-facing civic landmark to each of the eight outer settlement pockets: service-depot canopy/sign, clocktower, garden pergola and stunt gateway, repeated according to the existing district identity.
