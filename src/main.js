@@ -256,6 +256,7 @@ import { createMountainStreamPlan, auditMountainStreamFlow } from './openWorldMo
 import { createMountainStreamCrossingPlan } from './openWorldMountainStreamCrossings.js?v=build-308-stone-arch-stream-crossings-1';
 import { createMountainStreamDetailPlan } from './openWorldMountainStreamDetails.js?v=build-345-exact-stream-surface-runtime-1';
 import { createMountainStreamGravelBarPlan } from './openWorldMountainStreamGravelBars.js?v=build-395-stream-gravel-bars-1';
+import { createMountainStreamDriftwoodPlan } from './openWorldMountainStreamDriftwood.js?v=build-396-stream-driftwood-1';
 import { createMountainRiparianPlan } from './openWorldMountainRiparian.js?v=build-346-exact-riparian-facets-1';
 import { createMountainStreamPoolPlan } from './openWorldMountainStreamPools.js?v=build-345-exact-stream-surface-runtime-1';
 import { createMountainPoolWetRockPlan } from './openWorldMountainWetRocks.js?v=build-345-exact-stream-surface-runtime-1';
@@ -2231,6 +2232,17 @@ function buildWorld() {
       const mountainStreamGravelMesh=new THREE.Mesh(mountainStreamGravelGeometry,mountainStreamGravelMaterial);
       mountainStreamGravelMesh.name='open-world-mountain-stream-gravel-bars';mountainStreamGravelMesh.castShadow=false;mountainStreamGravelMesh.receiveShadow=true;scene.add(mountainStreamGravelMesh);
     }
+    // Flow-aligned driftwood rests on sampled stream-margin terrain, outside road envelopes.
+    // Regional instancing keeps log geometry out of the per-object draw-call path.
+    const driftwoodPlan=createMountainStreamDriftwoodPlan({paths:streamPlan.paths,terrainSurfacePlan:mountainBelt,roads:trackData.roads,roadIndex:mountainRoadIndex,seed:Object.keys(ACTIVE_MAPS).indexOf(map.id)+3961,maxLogs:32,minLength:2.4,maxLength:6.8,minRadius:.12,maxRadius:.32,bankOffset:1.4,roadClearance:14,maxSlope:24});
+    const driftwoodGeometry=new THREE.CylinderGeometry(.78,1,1,7,1);driftwoodGeometry.rotateZ(Math.PI/2);
+    const driftwoodMaterial=mat(0x66513a,.98,0),driftwoodTransform=new THREE.Object3D();
+    partitionOpenWorldInstances(driftwoodPlan.logs,{cellSize:500}).forEach(cell=>{
+      const mesh=new THREE.InstancedMesh(driftwoodGeometry,driftwoodMaterial,cell.items.length);
+      mesh.name='open-world-mountain-stream-driftwood-'+cell.key;mesh.castShadow=false;mesh.receiveShadow=false;
+      cell.items.forEach((log,index)=>{driftwoodTransform.position.set(log.x,log.y,log.z);driftwoodTransform.rotation.set(log.pitch,log.yaw,log.rotation);driftwoodTransform.scale.set(log.length,log.radius,log.radius);driftwoodTransform.updateMatrix();mesh.setMatrixAt(index,driftwoodTransform.matrix);});
+      mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();addOpenWorldVegetationBatch(mesh,cell,{enterDistance:1900});
+    });
     const streamStoneGeometry=new THREE.IcosahedronGeometry(1,1),streamStoneMaterial=mat(waterMaterialProfile.rockColor,.96,0);
     const streamStoneTransform=new THREE.Object3D();
     partitionOpenWorldInstances(streamDetail.stones,{cellSize:500}).forEach(cell=>{
