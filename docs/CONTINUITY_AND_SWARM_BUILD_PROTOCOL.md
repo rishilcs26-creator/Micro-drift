@@ -1153,3 +1153,14 @@ Validation requirements: run the complete regression suite and exact-head GitHub
 - Pages deployment for exact Build 1270 merge commit `36a63e7ad840c34d4ca6b6b9185a51468e325d7a` must be checked independently before sharing the refreshed preview.
 - Remaining visual gate: close-range browser/target-PC review of shop sign readability and front-face orientation across all eleven destinations; no target-PC GPU/performance claim is made.
 - Next cohesive priority: resume original-GLB wheel articulation and residual rotating-part diagnosis using per-car pivot/isolation diagnostics; preserve the fail-closed rig gate and verify all four supplied original assets. Then continue the PC visual stack and all-destination collision/off-road traversal validation.
+
+
+## Session update — 2027-01-02 (Build 1271 wheel-pivot visual isolation)
+
+- Baseline: Build 1270 merge `36a63e7ad840c34d4ca6b6b9185a51468e325d7a`.
+- Build 1271 strengthens `validateReferenceVehicleWheelRig`: every recovered wheel's unique pivot subtree is inspected for visible mesh descendants that would rotate with the tyre.
+- Unexpected visible pivot meshes now fail the runtime rig gate with their names. The recovered wheel node is allowed, as is the existing intentional `heat-responsive-brake-ring`; hidden procedural wheel meshes and their hidden descendants remain ignored.
+- Added regression fixtures for unwanted visible mesh rejection, brake-ring compatibility and hidden subtree handling. Updated the `referenceVehicleModels.js` validator import cache token and `main.js` module cache token.
+- This check targets one concrete failure mode behind reports of extra rotating parts: unrelated visible mesh objects left attached to a wheel pivot. It does not prove every source GLB is clean, and it does not claim the original visual issue is fixed until all four original assets pass the live validator and browser visual inspection.
+- Validation/deployment: PR and exact-head CI pending. No preview link should be refreshed until the build and Pages deployment complete successfully.
+- Next: run the exact four-asset wheel runtime verifier and inspect its attached JSON report; if the gate flags any asset, inspect the named offending pivot mesh and fix the ownership/hide list rather than broadening the allowlist. Then browser-test all four cars through steering, suspension and wheel spin.
