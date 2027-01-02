@@ -1,3 +1,10 @@
+## Build 392: downstream culvert gravel settling basins
+
+- Adds a shallow, flattened gravel basin at the downstream end of each terrain-following culvert scour ribbon. Basins inherit the channel heading and sample the authoritative terrain elevation at their centres.
+- Uses one shared low-poly sphere geometry and one bounded InstancedMesh batch (maximum 16 basins per map). Existing culvert pipes, collars, headwalls, wingwalls, outlet aprons, riprap and scour ribbons remain unchanged.
+- Adds deterministic planner and renderer integration regression coverage. These are static visual details only; they do not simulate water, sediment transport, drainage capacity or alter terrain, collision, traffic or vehicle physics.
+- Close-range target-PC visual inspection and GPU profiling remain outstanding.
+
 ## Build 391: flared culvert wingwalls
 
 - Adds four short splayed precast concrete wingwalls around the two ends of each selected cross-road culvert, transitioning the embankment into each headwall.
