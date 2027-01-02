@@ -2,6 +2,8 @@ name: Inspect uploaded map-change archive
 on:
   push:
     branches: [inspect-patch-21-archive]
+  pull_request:
+    branches: [main]
 permissions:
   contents: read
 jobs:
