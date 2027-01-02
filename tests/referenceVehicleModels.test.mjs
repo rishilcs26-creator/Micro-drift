@@ -372,3 +372,9 @@ test('vehicle loader cache URL is invalidated for mobile LOD-to-original fallbac
  const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(source,/referenceVehicleModels\.js\?v=[^'"]*build-1280-mobile-lod-original-fallback-1/);
 });
+
+
+test('HTML entry point invalidates cached main module for mobile vehicle fallback',()=>{
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ assert.match(html,/build-1281-mobile-lod-entry-cache-1/);
+});
