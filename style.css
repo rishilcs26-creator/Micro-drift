@@ -697,3 +697,12 @@ body.cinematic-camera-active::after{bottom:0}
 
 /* Route Photo Mode drag gestures through the document even over non-interactive HUD layers. */
 .hud.photo-mode{touch-action:none}
+
+.photo-studio-controls{display:grid;gap:9px;margin:10px 0;padding:10px;border:1px solid #ffffff1c;background:#ffffff08}
+.photo-lens-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:9px var(--mono);color:#b9c7c7}
+.photo-lens-row span{margin-right:5px}
+.photo-lens-row button,.photo-shutter{padding:7px 9px;border:1px solid #ffffff35;border-radius:3px;background:#ffffff12;color:#f2e4ce;font:800 9px var(--mono);letter-spacing:.06em}
+.photo-lens-row button.active{background:#d6a46b;color:#172027;border-color:#f4d5a5}
+.photo-slider-row{display:grid;grid-template-columns:72px 1fr 42px;gap:8px;align-items:center;color:#cbd2d0;font:9px var(--mono)}
+.photo-slider-row input{width:100%;accent-color:#d6a46b}
+.photo-shutter{justify-self:end;background:#d6a46b;color:#172027;border-color:#f4d5a5}
