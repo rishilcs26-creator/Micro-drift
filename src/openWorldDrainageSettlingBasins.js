@@ -25,5 +25,5 @@ export function createRoadDrainageSettlingBasinPlan(channels,{
   const yaw=Math.atan2(-dz,dx);
   basins.push(Object.freeze({x,z,y,yaw,length,width,channelIndex:index,seed}));
  }
- return Object.freeze({basins:Object.freeze(basins),count:basins.length,truncatedCount:Math.max(0,validChannelCount-basins.length)});
+ return Object.freeze({basins:Object.freeze(basins),count:basins.length,truncatedCount:channels.length-validChannelCount,capTruncatedCount:Math.max(0,validChannelCount-basins.length)});
 }
