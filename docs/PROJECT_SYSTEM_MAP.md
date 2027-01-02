@@ -1,3 +1,10 @@
+## Vegetation diagnostics in autonomous QA reports — Build 1277
+
+- Connects the live vegetation visibility snapshot to SimBot's exported QA report and AI repair packet, including batch coverage, proxy/crossfade state, sweep time, deferred work and budget status.
+- The QA report reads the existing telemetry callback only; it does not schedule visibility updates, move the player, alter the renderer or create autonomous test cars.
+- Unavailable or throwing world-state reads degrade to `null` through the existing safe-read boundary, so QA export remains usable during startup and map transitions.
+- Adds regression coverage for report inclusion, repair-packet serialization, safe unavailable state and unchanged passive QA controls.
+
 ## Time-sliced vegetation visibility telemetry — Build 1276
 
 - Adds a read-only snapshot of vegetation visibility batch coverage, active/hidden batches, far-density proxy visibility and active complementary crossfade transitions.
