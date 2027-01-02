@@ -18,6 +18,21 @@ export function validateReferenceVehicleWheelRig(model,chassis,{THREE,wheelNodeN
   if(!wheel?.geometry||!pivot?.rotation||typeof wheel.localToWorld!=='function'||typeof pivot.getWorldPosition!=='function'){failures.push(name+':wheel-or-pivot-missing');continue;}
   if(seenPivots.has(pivot)){failures.push(name+':shared-wheel-pivot');continue;}
   seenPivots.add(pivot);
+  // A wheel pivot must not carry any other visible mesh that can be swept
+  // around with the tyre. The brake heat ring is the sole intentional extra.
+  const unexpectedVisiblePivotMeshes=[];
+  const inspectPivotChild=(child,ancestorsVisible=true)=>{
+   if(!child)return;
+   const visible=ancestorsVisible&&child.visible!==false;
+   if(child!==wheel&&child.isMesh&&visible&&child.name!=='heat-responsive-brake-ring'){
+    unexpectedVisiblePivotMeshes.push(child.name||'(unnamed mesh)');
+   }
+   for(const nested of child.children||[])inspectPivotChild(nested,visible);
+  };
+  for(const child of pivot.children||[])inspectPivotChild(child,true);
+  if(unexpectedVisiblePivotMeshes.length){
+   failures.push(name+':unexpected-visible-pivot-meshes:'+unexpectedVisiblePivotMeshes.join(','));
+  }
   const geometry=wheel.geometry;if(!geometry.boundingBox)geometry.computeBoundingBox?.();
   const box=geometry.boundingBox,position=geometry.getAttribute?.('position');
   if(!box||typeof box.getCenter!=='function'||typeof box.getSize!=='function'||!position||!position.count){failures.push(name+':wheel-geometry-incomplete');continue;}
