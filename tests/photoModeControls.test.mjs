@@ -47,3 +47,20 @@ test('photo time input clamps to the daily range',()=>{
  assert.equal(photoHourToElapsed({cycleSeconds:600},-5),photoHourToElapsed({cycleSeconds:600},0));
  assert.equal(photoHourToElapsed({cycleSeconds:600},40),photoHourToElapsed({cycleSeconds:600},24));
 });
+
+test('photo mode wires lens, roll, sun-time and shutter controls',()=>{
+ assert.match(main,/photoLensSelect.*setPhotoLens/);
+ assert.match(main,/photoRoll.*photoRollDegrees/);
+ assert.match(main,/photoSunHour.*photoSunHour/);
+ assert.match(main,/photoShutter.*capturePhoto/);
+ assert.match(main,/toDataURL\('image\/png'\)/);
+});
+test('photo sun-time override is limited to Photo Mode and restores the live clock',()=>{
+ assert.match(main,/if\(photoMode&&Number\.isFinite\(photoSunHour\).*photoHourToElapsed/);
+ assert.match(main,/else\{photoSunHour=null/);
+});
+test('photo camera panel exposes all focal-length presets and local PNG capture',()=>{
+ assert.match(main,/photo-mode-pro-camera-1/);
+ assert.match(css,/\.photo-tool-grid/);
+ assert.match(main,/photoLensFov\(photoLensMm\)/);
+});
