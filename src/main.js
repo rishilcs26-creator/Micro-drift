@@ -14,7 +14,7 @@ import { trackGameEvent } from './analytics.js?v=posthog-game-events-1';
 import {createV8EngineAudio} from './v8EngineAudio.js?v=vehicle-audio-profiles-1';
 import {createGamepadController} from './gamepadControls.js?v=gamepad-haptics-2';
 import {photoLensFov,photoRollRadians,photoHourToElapsed,photoElapsedToHour} from './photoModeControls.js?v=photo-mode-pro-camera-1';
-import {collectRearMirrorContacts} from './rearMirror.js?v=rear-mirror-contacts-1';
+import {collectRearMirrorContacts} from './rearMirror.js?v=rear-mirror-closing-awareness-2';
 import {createGameSfx} from './gameSfx.js?v=wind-loop-lifecycle-2';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -4918,7 +4918,7 @@ function drawRearMirror(){
     ctx.fillStyle='#a8bfc6';ctx.fillRect(-10,-10,20,6);ctx.fillStyle=contact.closing?'#ff654f':contact.accent;ctx.fillRect(-19,1,6,3);ctx.fillRect(13,1,6,3);ctx.restore();
   }
   const status=$('mirrorStatus'),closest=contacts[contacts.length-1];
-  if(status)status.textContent=closest?`${closest.label} BEHIND · ${Math.round(Math.abs(closest.behind)*10)/10} M`:'ROAD CLEAR';
+  if(status)status.textContent=closest?`${closest.label} BEHIND · ${Math.round(Math.abs(closest.behind)*10)/10} M${closest.closing?' · CLOSING':''}`:'ROAD CLEAR';
   ctx.strokeStyle='rgba(244,234,216,.75)';ctx.lineWidth=4;ctx.strokeRect(2,2,w-4,h-4);
 }
 function drawTrackMap(){
